@@ -1,0 +1,22 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Editors
+.vscode/
+.idea/
+*.iml
+.DS_Store
+
+# Build output
+target/
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.log
+
+# Local uploads
+uploads/
