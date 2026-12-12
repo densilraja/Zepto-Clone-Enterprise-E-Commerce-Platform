@@ -4,6 +4,8 @@ import { Link } from 'react-router';
 import { errorMessage } from '@/api/http';
 import { shopApi } from '@/api/shop';
 import type { Cart } from '@/api/types';
+import { Icon } from '@/components/Icon';
+import { ProductImage } from '@/components/ProductImage';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Button, EmptyState, ErrorAlert, PageHeader } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
@@ -36,129 +38,176 @@ export default function CartPage() {
 
   return (
     <div className="stack">
-      <PageHeader title="Your cart" />
+      <PageHeader
+        title="Your cart"
+        {...(cart.data && cart.data.items.length > 0
+          ? { subtitle: `${String(cart.data.totalItems)} items · delivery in 10 minutes` }
+          : {})}
+      />
       {actionError ? <ErrorAlert error={actionError} /> : null}
       <QueryBoundary query={cart}>
         {(data) =>
           data.items.length === 0 ? (
-            <EmptyState title="Your cart is empty">
+            <EmptyState title="Your cart is empty" icon="🛒">
+              <p className="muted">Add a few things and we will bring them over in minutes.</p>
               <Link to="/" className="btn btn-primary">
                 Start shopping
               </Link>
             </EmptyState>
           ) : (
             <div className="cart-layout">
-              <ul className="cart-items" aria-label="Cart items">
-                {data.items.map((item) => (
-                  <li key={item.productId} className="card cart-item">
-                    <div>
-                      <Link to={`/products/${item.productId}`}>{item.productName}</Link>
-                      <p className="muted">
-                        {formatMoney(item.unitPrice)}
-                        {item.unit ? ` · ${item.unit}` : ''}
-                      </p>
-                      {!item.available ? <p className="field-error">Not enough stock</p> : null}
-                    </div>
-                    <div
-                      className="qty"
-                      role="group"
-                      aria-label={`Quantity of ${item.productName}`}
-                    >
-                      <Button
-                        variant="secondary"
-                        aria-label={`Decrease ${item.productName}`}
-                        disabled={mutate.isPending}
-                        onClick={() => {
-                          mutate.mutate(() =>
-                            item.quantity <= 1
-                              ? shopApi.removeFromCart(item.productId)
-                              : shopApi.setQuantity(item.productId, item.quantity - 1),
-                          );
-                        }}
-                      >
-                        −
-                      </Button>
-                      <span aria-live="polite">{item.quantity}</span>
-                      <Button
-                        variant="secondary"
-                        aria-label={`Increase ${item.productName}`}
-                        disabled={mutate.isPending}
-                        onClick={() => {
-                          mutate.mutate(() =>
-                            shopApi.setQuantity(item.productId, item.quantity + 1),
-                          );
-                        }}
-                      >
-                        +
-                      </Button>
-                    </div>
-                    <strong>{formatMoney(item.lineTotal)}</strong>
-                    <Button
-                      variant="ghost"
-                      aria-label={`Remove ${item.productName}`}
-                      onClick={() => {
-                        mutate.mutate(() => shopApi.removeFromCart(item.productId));
-                      }}
-                    >
-                      Remove
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-              <aside className="card summary" aria-label="Order summary">
-                {data.couponCode ? (
-                  <div className="coupon-applied">
-                    <p>
-                      Coupon <strong>{data.couponCode}</strong>
-                      {data.couponMessage ? (
-                        <span className="muted"> · {data.couponMessage}</span>
-                      ) : null}
-                    </p>
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        mutate.mutate(shopApi.removeCoupon);
-                      }}
-                    >
-                      Remove coupon
-                    </Button>
+              <section className="card cart-panel" aria-labelledby="items-title">
+                <div className="panel-head">
+                  <span className="panel-icon" aria-hidden="true">
+                    <Icon name="clock" size={18} />
+                  </span>
+                  <div>
+                    <h2 id="items-title">Delivery in 10 minutes</h2>
+                    <p className="muted small">Shipment of {data.totalItems} items</p>
                   </div>
-                ) : (
-                  <form onSubmit={onApply} className="inline-form">
-                    <label htmlFor="coupon">Coupon code</label>
-                    <input
-                      id="coupon"
-                      value={code}
-                      onChange={(e) => {
-                        setCode(e.target.value);
-                      }}
-                    />
-                    <Button type="submit" variant="secondary">
-                      Apply
-                    </Button>
-                  </form>
-                )}
-                <dl>
-                  <dt>Subtotal</dt>
-                  <dd>{formatMoney(data.subtotal)}</dd>
-                  <dt>Discount</dt>
-                  <dd>−{formatMoney(data.discount)}</dd>
-                  <dt>Total</dt>
-                  <dd>
-                    <strong>{formatMoney(data.total)}</strong>
-                  </dd>
-                </dl>
-                <Link to="/checkout" className="btn btn-primary block">
-                  Checkout
-                </Link>
+                </div>
+                <ul className="cart-items" aria-label="Cart items">
+                  {data.items.map((item) => (
+                    <li key={item.productId} className="cart-item">
+                      <ProductImage
+                        src={item.imageUrl}
+                        alt=""
+                        categoryId={item.productId}
+                        categoryName={item.productName}
+                        size="thumb"
+                      />
+                      <div className="cart-item-info">
+                        <Link to={`/products/${String(item.productId)}`}>{item.productName}</Link>
+                        <p className="muted small">
+                          {item.unit ? `${item.unit} · ` : ''}
+                          {formatMoney(item.unitPrice)} each
+                        </p>
+                        {!item.available ? (
+                          <p className="field-error small">Not enough stock</p>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="link-btn danger small"
+                          aria-label={`Remove ${item.productName}`}
+                          onClick={() => {
+                            mutate.mutate(() => shopApi.removeFromCart(item.productId));
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div
+                        className="qty-stepper"
+                        role="group"
+                        aria-label={`Quantity of ${item.productName}`}
+                      >
+                        <button
+                          type="button"
+                          aria-label={`Decrease ${item.productName}`}
+                          disabled={mutate.isPending}
+                          onClick={() => {
+                            mutate.mutate(() =>
+                              item.quantity <= 1
+                                ? shopApi.removeFromCart(item.productId)
+                                : shopApi.setQuantity(item.productId, item.quantity - 1),
+                            );
+                          }}
+                        >
+                          −
+                        </button>
+                        <span aria-live="polite">{item.quantity}</span>
+                        <button
+                          type="button"
+                          aria-label={`Increase ${item.productName}`}
+                          disabled={mutate.isPending}
+                          onClick={() => {
+                            mutate.mutate(() =>
+                              shopApi.setQuantity(item.productId, item.quantity + 1),
+                            );
+                          }}
+                        >
+                          +
+                        </button>
+                      </div>
+                      <strong className="line-total">{formatMoney(item.lineTotal)}</strong>
+                    </li>
+                  ))}
+                </ul>
                 <Button
                   variant="ghost"
+                  className="small"
                   onClick={() => {
                     mutate.mutate(shopApi.clearCart);
                   }}
                 >
-                  Empty cart
+                  <Icon name="trash" size={16} /> Empty cart
                 </Button>
+              </section>
+              <aside className="summary" aria-label="Order summary">
+                <div className="card coupon-card">
+                  <h2 className="card-title">
+                    <Icon name="percent" size={18} /> Coupons
+                  </h2>
+                  {data.couponCode ? (
+                    <div className="coupon-applied">
+                      <p>
+                        <span className="coupon-code">{data.couponCode}</span>
+                        {data.couponMessage ? (
+                          <span className="muted small"> {data.couponMessage}</span>
+                        ) : null}
+                      </p>
+                      <Button
+                        variant="ghost"
+                        className="small"
+                        onClick={() => {
+                          mutate.mutate(shopApi.removeCoupon);
+                        }}
+                      >
+                        Remove coupon
+                      </Button>
+                    </div>
+                  ) : (
+                    <form onSubmit={onApply} className="coupon-form">
+                      <label htmlFor="coupon" className="sr-only">
+                        Coupon code
+                      </label>
+                      <input
+                        id="coupon"
+                        placeholder="Coupon code"
+                        value={code}
+                        onChange={(e) => {
+                          setCode(e.target.value);
+                        }}
+                      />
+                      <Button type="submit" variant="secondary">
+                        Apply
+                      </Button>
+                    </form>
+                  )}
+                </div>
+                <div className="card bill">
+                  <h2 className="card-title">Bill details</h2>
+                  <dl>
+                    <dt>Subtotal</dt>
+                    <dd>{formatMoney(data.subtotal)}</dd>
+                    <dt>Discount</dt>
+                    <dd className="saving">−{formatMoney(data.discount)}</dd>
+                    <dt>Delivery fee</dt>
+                    <dd className="saving">Free</dd>
+                    <dt className="grand">Total</dt>
+                    <dd className="grand">
+                      <strong>{formatMoney(data.total)}</strong>
+                    </dd>
+                  </dl>
+                  {data.discount > 0 ? (
+                    <p className="savings-banner">
+                      You are saving {formatMoney(data.discount)} on this order
+                    </p>
+                  ) : null}
+                  <Link to="/checkout" className="btn btn-primary btn-lg block">
+                    Checkout
+                  </Link>
+                </div>
                 <p className="sr-only" role="status">
                   {mutate.isError ? errorMessage(mutate.error) : ''}
                 </p>

@@ -59,7 +59,7 @@ export function AddToCartButton({
   });
 
   if (!product.inStock && inCart === 0) {
-    return <p className="muted">Out of stock</p>;
+    return <p className="out-of-stock">Out of stock</p>;
   }
 
   const onAdd = () => {
@@ -119,6 +119,7 @@ export function AddToCartButton({
         </div>
       ) : (
         <Button
+          variant="add"
           onClick={onAdd}
           busy={mutation.isPending}
           aria-label={`Add ${product.name} to cart`}
@@ -127,7 +128,7 @@ export function AddToCartButton({
         </Button>
       )}
       <span
-        className={`sr-status${message?.error ? ' error-text' : ''}`}
+        className={`sr-status cart-toast${message?.error ? ' error-text' : ''}`}
         role="status"
         aria-live="polite"
       >

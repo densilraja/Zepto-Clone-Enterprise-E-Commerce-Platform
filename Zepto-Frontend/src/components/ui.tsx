@@ -10,7 +10,7 @@ import {
 import { errorMessage } from '@/api/http';
 import { humanize } from '@/lib/format';
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'add';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -158,6 +158,7 @@ export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
     <div className="spinner" role="status" aria-live="polite">
+      <span className="spinner-ring" aria-hidden="true" />
       {label}
     </div>
   );
@@ -186,10 +187,21 @@ export function Notice({ children }: { children: ReactNode }) {
   );
 }
 
-/** Placeholder for an empty list. */
-export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+/** Placeholder for an empty list, with an optional emoji illustration. */
+export function EmptyState({
+  title,
+  icon = '📭',
+  children,
+}: {
+  title: string;
+  icon?: string;
+  children?: ReactNode;
+}) {
   return (
     <div className="empty">
+      <span className="empty-icon" aria-hidden="true">
+        {icon}
+      </span>
       <p className="empty-title">{title}</p>
       {children}
     </div>
@@ -239,11 +251,22 @@ export function Pagination({ page, totalPages, onChange }: PaginationProps) {
   );
 }
 
-/** Page heading with optional actions on the right. */
-export function PageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
+/** Page heading with an optional subtitle and actions on the right. */
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
     <div className="page-header">
-      <h1>{title}</h1>
+      <div>
+        <h1>{title}</h1>
+        {subtitle ? <p className="page-sub">{subtitle}</p> : null}
+      </div>
       {actions ? <div className="actions">{actions}</div> : null}
     </div>
   );

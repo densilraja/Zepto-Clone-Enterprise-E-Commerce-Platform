@@ -69,6 +69,27 @@ describe('layout', () => {
     expect(useAuthStore.getState().user).toBeNull();
   });
 
+  it('searches from the header on any page', async () => {
+    const { user, router } = renderRoute('/orders', { as: 'USER' });
+    await user.type(await screen.findByLabelText('Search products'), ' milk ');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('?q=milk');
+    });
+    expect(await screen.findByRole('heading', { name: 'Results for “milk”' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('');
+    });
+  });
+
+  it('gives staff a sidebar console instead of the shop header', async () => {
+    renderRoute('/admin/categories', { as: 'ADMIN' });
+    expect(await screen.findByText('Admin console')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Coupons' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Search products')).not.toBeInTheDocument();
+  });
+
   it('shows sign-in links to guests', async () => {
     server.use(http.get(`${API}/cart`, () => HttpResponse.json(emptyCart)));
     renderRoute('/');

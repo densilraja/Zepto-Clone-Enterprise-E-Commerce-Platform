@@ -4,9 +4,14 @@ import { Link } from 'react-router';
 export function NotFoundPage() {
   return (
     <section className="empty">
+      <span className="empty-icon" aria-hidden="true">
+        🧭
+      </span>
       <h1>Page not found</h1>
       <p>The page you are looking for does not exist.</p>
-      <Link to="/">Go to the shop</Link>
+      <Link to="/" className="btn btn-primary">
+        Go to the shop
+      </Link>
     </section>
   );
 }
@@ -15,9 +20,14 @@ export function NotFoundPage() {
 export function ForbiddenPage() {
   return (
     <section className="empty">
+      <span className="empty-icon" aria-hidden="true">
+        🔒
+      </span>
       <h1>No access</h1>
       <p>Your account cannot open this page.</p>
-      <Link to="/">Go to the shop</Link>
+      <Link to="/" className="btn btn-primary">
+        Go to the shop
+      </Link>
     </section>
   );
 }

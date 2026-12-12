@@ -5,6 +5,8 @@ import App from '@/App';
 import { authApi } from '@/api/auth';
 import { RouteError } from '@/routes/RouteError';
 import { Modal } from './Modal';
+import { ProductImage } from './ProductImage';
+import { fireEvent } from '@testing-library/react';
 
 describe('Modal', () => {
   it('opens with showModal and closes with close when supported', () => {
@@ -70,5 +72,16 @@ describe('authApi', () => {
     const { http, HttpResponse } = await import('msw');
     server.use(http.get(`${API}/users/me`, () => HttpResponse.json({ id: 1 })));
     await expect(authApi.me()).resolves.toEqual({ id: 1 });
+  });
+});
+
+describe('ProductImage', () => {
+  it('falls back to category artwork when the photo fails to load', () => {
+    const { container } = render(
+      <ProductImage src="/broken.jpg" alt="Banana" categoryId={1} categoryName="Fruits" />,
+    );
+    fireEvent.error(screen.getByAltText('Banana'));
+    expect(screen.queryByAltText('Banana')).not.toBeInTheDocument();
+    expect(container.textContent).toBe('🍎');
   });
 });
