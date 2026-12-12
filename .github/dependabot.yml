@@ -1,0 +1,28 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /zepto-backend
+    schedule:
+      interval: weekly
+    groups:
+      spring:
+        patterns: ['org.springframework*']
+      build-plugins:
+        patterns: ['*-plugin', 'com.github.spotbugs*', 'com.diffplug*']
+  - package-ecosystem: npm
+    directory: /Zepto-Frontend
+    schedule:
+      interval: weekly
+    groups:
+      testing:
+        patterns: ['vitest', '@vitest/*', '@testing-library/*', 'msw', '@playwright/test', 'jsdom']
+      lint:
+        patterns: ['eslint*', '@eslint/*', 'typescript-eslint', 'prettier']
+  - package-ecosystem: docker
+    directories: ['/zepto-backend', '/Zepto-Frontend']
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

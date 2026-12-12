@@ -1,0 +1,1 @@
+cd Zepto-Frontend && npx lint-staged
