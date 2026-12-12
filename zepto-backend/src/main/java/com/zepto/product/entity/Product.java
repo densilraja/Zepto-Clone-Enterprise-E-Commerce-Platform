@@ -1,70 +1,146 @@
 package com.zepto.product.entity;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-
 import com.zepto.category.entity.Category;
-
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
+import com.zepto.common.entity.BaseEntity;
+import com.zepto.productimage.entity.ProductImage;
+import com.zepto.vendor.entity.Vendor;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 
-@Entity
-@Table(name = "products")
+/**
+ * A sellable product (table {@code products}).
+ *
+ * <p>Stock is not stored here but in {@code inventory}. {@code vendor} is {@code null} for products
+ * listed by the platform itself. Inactive or soft-deleted products cannot be added to a cart; order
+ * lines keep a snapshot of name and price so history stays correct after changes.
+ */
 @Getter
 @Setter
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class Product {
+@Entity
+@Table(name = "products")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Product extends BaseEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Column(name = "name", nullable = false, length = 150)
+  private String name;
 
-    @Column(nullable = false)
-    private String name;
+  @Column(name = "description", length = 1000)
+  private String description;
 
-    @Column(length = 1000)
-    private String description;
+  /** List price in rupees. */
+  @Column(name = "price", nullable = false, precision = 10, scale = 2)
+  private BigDecimal price;
 
-    @Column(nullable = false)
-    private BigDecimal price;
+  /** Optional sale price; must be lower than {@link #price} to apply. */
+  @Column(name = "discount_price", precision = 10, scale = 2)
+  private BigDecimal discountPrice;
 
-    private BigDecimal discountPrice;
+  @Column(name = "brand", length = 100)
+  private String brand;
 
-//    @Column(nullable = false)
-//    private Integer stock;
+  /** Pack size shown to shoppers, for example {@code 500 g}. */
+  @Column(name = "unit", length = 50)
+  private String unit;
 
-    private String brand;
+  @Column(name = "active", nullable = false)
+  private boolean active;
 
-    private String unit;
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "category_id", nullable = false)
+  private Category category;
 
-    private String imageUrl;
+  /** Owning vendor, or {@code null} for platform products. */
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "vendor_id")
+  private Vendor vendor;
 
-    @Builder.Default
-    private Boolean active = true;
+  /** Soft-delete marker. */
+  @Column(name = "deleted_at")
+  private Instant deletedAt;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "category_id", nullable = false)
-    private Category category;
+  @BatchSize(size = 50)
+  @OrderBy("sortOrder ASC, id ASC")
+  @OneToMany(mappedBy = "product", fetch = FetchType.LAZY)
+  private List<ProductImage> images = new ArrayList<>();
 
-    @Column(updatable = false)
-    private LocalDateTime createdAt;
+  /**
+   * Creates an active product.
+   *
+   * @param name display name
+   * @param description optional description
+   * @param price list price
+   * @param discountPrice optional sale price
+   * @param brand optional brand
+   * @param unit optional pack size
+   * @param category category
+   * @param vendor owning vendor, or {@code null}
+   */
+  @Builder
+  @SuppressWarnings("checkstyle:ParameterNumber") // builder-only constructor
+  public Product(
+      String name,
+      String description,
+      BigDecimal price,
+      BigDecimal discountPrice,
+      String brand,
+      String unit,
+      Category category,
+      Vendor vendor) {
+    this.name = name;
+    this.description = description;
+    this.price = price;
+    this.discountPrice = discountPrice;
+    this.brand = brand;
+    this.unit = unit;
+    this.category = category;
+    this.vendor = vendor;
+    this.active = true;
+  }
 
-    private LocalDateTime updatedAt;
-
-    @PrePersist
-    public void prePersist() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
+  /**
+   * Returns the price a shopper pays per unit.
+   *
+   * @return the discount price when set and lower than the list price, otherwise the list price
+   */
+  public BigDecimal getEffectivePrice() {
+    if (discountPrice != null && discountPrice.compareTo(price) < 0) {
+      return discountPrice;
     }
+    return price;
+  }
 
-    @PreUpdate
-    public void preUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
+  /**
+   * Tells whether shoppers can buy the product.
+   *
+   * @return {@code true} if active, not deleted and its category is visible
+   */
+  public boolean isPurchasable() {
+    return active && deletedAt == null && category.isVisible();
+  }
+
+  /**
+   * Returns the images in display order.
+   *
+   * @return an unmodifiable view of the images
+   */
+  public List<ProductImage> getImages() {
+    return Collections.unmodifiableList(images);
+  }
 }

@@ -1,87 +1,128 @@
 package com.zepto.address.entity;
 
-import java.time.LocalDateTime;
-
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-
+import com.zepto.common.entity.BaseEntity;
 import com.zepto.user.entity.User;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Entity
-@Table(name = "addresses")
+/**
+ * A saved delivery address of a customer (table {@code addresses}).
+ *
+ * <p>At most one active address per user is the default. Deleting an address marks it inactive,
+ * because orders keep a text snapshot and do not depend on it.
+ */
 @Getter
 @Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class Address {
+@Entity
+@Table(name = "addresses")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Address extends BaseEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "user_id", nullable = false)
+  private User user;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+  @Column(name = "full_name", nullable = false, length = 100)
+  private String fullName;
 
-    @Column(nullable = false, length = 100)
-    private String fullName;
+  @Column(name = "phone_number", nullable = false, length = 15)
+  private String phoneNumber;
 
-    @Column(nullable = false, length = 15)
-    private String phoneNumber;
+  @Column(name = "house_number", nullable = false, length = 150)
+  private String houseNumber;
 
-    @Column(nullable = false, length = 150)
-    private String houseNumber;
+  @Column(name = "street", nullable = false, length = 255)
+  private String street;
 
-    @Column(nullable = false, length = 255)
-    private String street;
+  @Column(name = "landmark", length = 255)
+  private String landmark;
 
-    @Column(length = 255)
-    private String landmark;
+  @Column(name = "city", nullable = false, length = 100)
+  private String city;
 
-    @Column(nullable = false, length = 100)
-    private String city;
+  @Column(name = "state", nullable = false, length = 100)
+  private String state;
 
-    @Column(nullable = false, length = 100)
-    private String state;
+  @Column(name = "pincode", nullable = false, length = 6)
+  private String pincode;
 
-    @Column(nullable = false, length = 10)
-    private String pincode;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "address_type", nullable = false, length = 20)
+  private AddressType addressType;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private AddressType addressType;
+  @Column(name = "default_address", nullable = false)
+  private boolean defaultAddress;
 
-    @Builder.Default
-    @Column(nullable = false)
-    private Boolean defaultAddress = false;
+  @Column(name = "active", nullable = false)
+  private boolean active;
 
-    @Builder.Default
-    @Column(nullable = false)
-    private Boolean active = true;
+  /**
+   * Creates an active address.
+   *
+   * @param user owner
+   * @param fullName recipient name
+   * @param phoneNumber recipient phone
+   * @param houseNumber flat or house number
+   * @param street street
+   * @param landmark optional landmark
+   * @param city city
+   * @param state state
+   * @param pincode PIN code
+   * @param addressType label
+   */
+  @Builder
+  @SuppressWarnings("checkstyle:ParameterNumber")
+  public Address(
+      User user,
+      String fullName,
+      String phoneNumber,
+      String houseNumber,
+      String street,
+      String landmark,
+      String city,
+      String state,
+      String pincode,
+      AddressType addressType) {
+    this.user = user;
+    this.fullName = fullName;
+    this.phoneNumber = phoneNumber;
+    this.houseNumber = houseNumber;
+    this.street = street;
+    this.landmark = landmark;
+    this.city = city;
+    this.state = state;
+    this.pincode = pincode;
+    this.addressType = addressType;
+    this.active = true;
+  }
 
-    @CreationTimestamp
-    @Column(updatable = false)
-    private LocalDateTime createdAt;
-
-    @UpdateTimestamp
-    private LocalDateTime updatedAt;
-
+  /**
+   * Formats the address on one line, as stored on orders.
+   *
+   * @return the formatted address
+   */
+  public String toSingleLine() {
+    StringBuilder sb = new StringBuilder().append(houseNumber).append(", ").append(street);
+    if (landmark != null && !landmark.isBlank()) {
+      sb.append(", near ").append(landmark);
+    }
+    return sb.append(", ")
+        .append(city)
+        .append(", ")
+        .append(state)
+        .append(" - ")
+        .append(pincode)
+        .toString();
+  }
 }

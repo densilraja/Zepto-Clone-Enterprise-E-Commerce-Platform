@@ -1,0 +1,10 @@
+Subject: Your Zepto order {{orderNumber}} is placed
+
+Hi,
+
+Thanks for shopping with Zepto. Your order {{orderNumber}} for Rs. {{totalAmount}} is placed and
+waiting for payment. Complete the payment to confirm it.
+
+Questions? Write to {{supportAddress}}.
+
+Team Zepto

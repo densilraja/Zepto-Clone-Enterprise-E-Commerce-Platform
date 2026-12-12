@@ -1,18 +1,19 @@
 package com.zepto.cart.repository;
 
-import java.util.Optional;
-
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import com.zepto.cart.entity.Cart;
-import com.zepto.user.entity.User;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-@Repository
+/** Persistence for {@link Cart}. */
 public interface CartRepository extends JpaRepository<Cart, Long> {
 
-    Optional<Cart> findByUser(User user);
-
-    boolean existsByUser(User user);
-
+  /**
+   * Finds a user's cart with its items and products.
+   *
+   * @param userId owner
+   * @return the cart, if the user has one
+   */
+  @EntityGraph(attributePaths = {"items", "items.product", "items.product.category"})
+  Optional<Cart> findByUserId(Long userId);
 }

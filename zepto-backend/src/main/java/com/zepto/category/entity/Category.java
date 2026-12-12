@@ -1,52 +1,66 @@
 package com.zepto.category.entity;
 
-import java.time.LocalDateTime;
-
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-
+import com.zepto.common.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
+import java.time.Instant;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Entity
-@Table(name = "categories")
+/**
+ * A product category (table {@code categories}).
+ *
+ * <p>Names are unique. Inactive categories are hidden from shoppers but kept for administrators;
+ * soft-deleted categories ({@code deletedAt} set) are hidden everywhere.
+ */
 @Getter
 @Setter
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class Category {
+@Entity
+@Table(name = "categories")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Category extends BaseEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Column(name = "name", nullable = false, unique = true, length = 100)
+  private String name;
 
-    @Column(nullable = false, unique = true, length = 100)
-    private String name;
+  @Column(name = "description", length = 500)
+  private String description;
 
-    @Column(length = 500)
-    private String description;
+  @Column(name = "image_url", nullable = false, length = 500)
+  private String imageUrl;
 
-    @Column(nullable = false)
-    private String imageUrl;
+  @Column(name = "active", nullable = false)
+  private boolean active;
 
-    @Builder.Default
-    @Column(nullable = false)
-    private Boolean active = true;
+  /** Soft-delete marker. */
+  @Column(name = "deleted_at")
+  private Instant deletedAt;
 
-    @CreationTimestamp
-    @Column(updatable = false)
-    private LocalDateTime createdAt;
+  /**
+   * Creates an active category.
+   *
+   * @param name unique name
+   * @param description optional description
+   * @param imageUrl image shown on the home page
+   */
+  @Builder
+  public Category(String name, String description, String imageUrl) {
+    this.name = name;
+    this.description = description;
+    this.imageUrl = imageUrl;
+    this.active = true;
+  }
 
-    @UpdateTimestamp
-    private LocalDateTime updatedAt;
+  /**
+   * Tells whether shoppers can see the category.
+   *
+   * @return {@code true} if active and not deleted
+   */
+  public boolean isVisible() {
+    return active && deletedAt == null;
+  }
 }

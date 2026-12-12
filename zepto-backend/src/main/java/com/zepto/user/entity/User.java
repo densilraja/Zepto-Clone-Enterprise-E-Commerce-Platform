@@ -1,108 +1,130 @@
 package com.zepto.user.entity;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-
-import com.zepto.address.entity.Address;
-import com.zepto.cart.entity.Cart;
-import com.zepto.vendor.entity.Vendor;
-
-import jakarta.persistence.CascadeType;
+import com.zepto.common.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
+import java.time.Duration;
+import java.time.Instant;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Entity
-@Table(name = "users")
+/**
+ * A login account (table {@code users}).
+ *
+ * <p>Invariants: {@code email} and {@code phone} are unique; {@code password} always holds a BCrypt
+ * hash, never the raw password; {@code failedLoginAttempts} is reset on a successful login.
+ */
 @Getter
 @Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class User {
+@Entity
+@Table(name = "users")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class User extends BaseEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Column(name = "first_name", nullable = false, length = 50)
+  private String firstName;
 
-    @Column(nullable = false)
-    private String firstName;
+  @Column(name = "last_name", nullable = false, length = 50)
+  private String lastName;
 
-    @Column(nullable = false)
-    private String lastName;
+  /** Login name; stored in lower case. */
+  @Column(name = "email", nullable = false, unique = true, length = 254)
+  private String email;
 
-    @Column(nullable = false, unique = true)
-    private String email;
+  /** BCrypt hash of the password. */
+  @Column(name = "password", nullable = false, length = 100)
+  private String password;
 
-    @Column(nullable = false)
-    private String password;
+  /** 10-digit Indian mobile number. */
+  @Column(name = "phone", nullable = false, unique = true, length = 15)
+  private String phone;
 
-    @Column(nullable = false, unique = true)
-    private String phone;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "role", nullable = false, length = 30)
+  private UserRole role;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private UserRole role;
+  /** Disabled accounts cannot log in or refresh tokens. */
+  @Column(name = "enabled", nullable = false)
+  private boolean enabled;
 
-    @Builder.Default
-    private Boolean enabled = true;
+  /** Consecutive failed logins since the last success. */
+  @Column(name = "failed_login_attempts", nullable = false)
+  private int failedLoginAttempts;
 
-    @OneToOne(
-            mappedBy = "user",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true
-    )
-    private Cart cart;
+  /** Login is refused until this instant; {@code null} when not locked. */
+  @Column(name = "locked_until")
+  private Instant lockedUntil;
 
-    @OneToOne(
-            mappedBy = "user",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true
-    )
-    private Vendor vendor;
+  /**
+   * Creates an enabled account.
+   *
+   * @param firstName given name
+   * @param lastName family name
+   * @param email login email, normalised to lower case
+   * @param passwordHash BCrypt hash of the password
+   * @param phone mobile number
+   * @param role account role
+   */
+  @Builder
+  public User(
+      String firstName,
+      String lastName,
+      String email,
+      String passwordHash,
+      String phone,
+      UserRole role) {
+    this.firstName = firstName;
+    this.lastName = lastName;
+    this.email = email;
+    this.password = passwordHash;
+    this.phone = phone;
+    this.role = role;
+    this.enabled = true;
+  }
 
-    @OneToMany(
-            mappedBy = "user",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true
-    )
-    @Builder.Default
-    private List<Address> addresses = new ArrayList<>();
+  /**
+   * Returns the display name.
+   *
+   * @return first and last name separated by a space
+   */
+  public String getFullName() {
+    return firstName + " " + lastName;
+  }
 
-    // @OneToMany(mappedBy = "user",
-    //         cascade = CascadeType.ALL)
-    // @Builder.Default
-    // private List<Order> orders = new ArrayList<>();
+  /**
+   * Tells whether login is currently refused because of repeated failures.
+   *
+   * @param now current time
+   * @return {@code true} while the lock is active
+   */
+  public boolean isLockedAt(Instant now) {
+    return lockedUntil != null && lockedUntil.isAfter(now);
+  }
 
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(nullable = false)
-    private LocalDateTime updatedAt;
-
-    @PrePersist
-    public void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
+  /**
+   * Counts a failed login and locks the account when the limit is reached.
+   *
+   * @param maxAttempts number of failures that triggers the lock
+   * @param lockDuration how long the lock lasts
+   * @param now current time
+   */
+  public void registerFailedLogin(int maxAttempts, Duration lockDuration, Instant now) {
+    failedLoginAttempts++;
+    if (failedLoginAttempts >= maxAttempts) {
+      lockedUntil = now.plus(lockDuration);
+      failedLoginAttempts = 0;
     }
+  }
 
-    @PreUpdate
-    public void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
+  /** Clears the failure counter and any lock after a successful login. */
+  public void resetFailedLogins() {
+    failedLoginAttempts = 0;
+    lockedUntil = null;
+  }
 }

@@ -1,65 +1,51 @@
 package com.zepto.category.controller;
 
-import java.util.List;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
-
-import com.zepto.category.dto.CategoryRequest;
 import com.zepto.category.dto.CategoryResponse;
 import com.zepto.category.service.CategoryService;
-
-import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+/** Public, read-only category catalogue. */
 @RestController
 @RequestMapping("/api/v1/categories")
 @RequiredArgsConstructor
-@Validated
+@SecurityRequirements
+@Tag(name = "Categories", description = "Browse categories. Public.")
 public class CategoryController {
 
-    private final CategoryService categoryService;
+  private final CategoryService categoryService;
 
-    @PostMapping
-    public ResponseEntity<CategoryResponse> createCategory(
-            @Valid @RequestBody CategoryRequest request) {
+  /**
+   * Lists categories visible to shoppers.
+   *
+   * @return categories ordered by name
+   */
+  @GetMapping
+  @Operation(summary = "List categories")
+  @ApiResponse(responseCode = "200", description = "Categories")
+  public List<CategoryResponse> list() {
+    return categoryService.listVisible();
+  }
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(categoryService.createCategory(request));
-    }
-
-    @GetMapping
-    public ResponseEntity<List<CategoryResponse>> getAllCategories() {
-
-        return ResponseEntity.ok(
-                categoryService.getAllCategories());
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<CategoryResponse> getCategoryById(
-            @PathVariable Long id) {
-
-        return ResponseEntity.ok(
-                categoryService.getCategoryById(id));
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<CategoryResponse> updateCategory(
-            @PathVariable Long id,
-            @Valid @RequestBody CategoryRequest request) {
-
-        return ResponseEntity.ok(
-                categoryService.updateCategory(id, request));
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteCategory(
-            @PathVariable Long id) {
-
-        categoryService.deleteCategory(id);
-
-        return ResponseEntity.ok("Category deleted successfully.");
-    }
+  /**
+   * Returns one visible category.
+   *
+   * @param categoryId category id
+   * @return the category
+   */
+  @GetMapping("/{categoryId}")
+  @Operation(summary = "Get a category")
+  @ApiResponse(responseCode = "200", description = "Category")
+  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
+  public CategoryResponse get(@PathVariable Long categoryId) {
+    return categoryService.getVisible(categoryId);
+  }
 }

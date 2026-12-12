@@ -1,46 +1,35 @@
 package com.zepto.payment.dto;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-
-import com.zepto.payment.entity.PaymentMethod;
 import com.zepto.payment.entity.PaymentStatus;
+import java.math.BigDecimal;
+import java.time.Instant;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class PaymentResponse {
-
-    private Long id;
-
-    private Long orderId;
-
-    private String razorpayOrderId;
-
-    private String razorpayPaymentId;
-
-    private String razorpaySignature;
-
-    private BigDecimal amount;
-
-    private PaymentMethod paymentMethod;
-
-    private PaymentStatus paymentStatus;
-
-    private String transactionId;
-
-    private LocalDateTime paidAt;
-
-    private LocalDateTime createdAt;
-
-    private LocalDateTime updatedAt;
-
-}
+/**
+ * A payment. Never contains the gateway signature.
+ *
+ * @param id payment id
+ * @param orderId order id
+ * @param orderNumber order number, used as Checkout receipt
+ * @param razorpayOrderId gateway order id to open Checkout with
+ * @param razorpayPaymentId gateway payment id, once paid
+ * @param razorpayKeyId public key id for Checkout
+ * @param amount amount in rupees
+ * @param currency currency code
+ * @param status payment status
+ * @param method payment method reported by the gateway
+ * @param failureReason failure reason, if failed
+ * @param paidAt payment time
+ */
+public record PaymentResponse(
+    Long id,
+    Long orderId,
+    String orderNumber,
+    String razorpayOrderId,
+    String razorpayPaymentId,
+    String razorpayKeyId,
+    BigDecimal amount,
+    String currency,
+    PaymentStatus status,
+    String method,
+    String failureReason,
+    Instant paidAt) {}

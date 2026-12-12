@@ -1,0 +1,20 @@
+# Local development. Start the database with `docker compose up -d mysql mailpit` from the repo root.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/zepto?serverTimezone=UTC}
+    username: ${DB_USERNAME:zepto}
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev
+  jpa:
+    show-sql: false
+
+app:
+  auth:
+    refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:false}
+  security:
+    hsts-enabled: false
+    api-docs-public: true
+
+logging:
+  level:
+    com.zepto: DEBUG

@@ -1,0 +1,9 @@
+Subject: Order {{orderNumber}} is {{status}}
+
+Hi,
+
+Your Zepto order {{orderNumber}} is now {{status}}.
+
+Questions? Write to {{supportAddress}}.
+
+Team Zepto
