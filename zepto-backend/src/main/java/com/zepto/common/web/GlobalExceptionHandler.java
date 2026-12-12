@@ -156,8 +156,8 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(MethodArgumentTypeMismatchException.class)
   public ProblemDetail handleTypeMismatch(
       MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
-    String expected =
-        ex.getRequiredType() == null ? "another type" : ex.getRequiredType().getSimpleName();
+    Class<?> requiredType = ex.getRequiredType();
+    String expected = requiredType == null ? "another type" : requiredType.getSimpleName();
     return problems.create(
         ErrorCode.TYPE_MISMATCH,
         "Parameter '%s' must be of type %s".formatted(ex.getName(), expected),

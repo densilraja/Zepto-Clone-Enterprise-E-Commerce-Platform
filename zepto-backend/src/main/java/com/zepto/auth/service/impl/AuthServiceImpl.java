@@ -25,6 +25,7 @@ import com.zepto.vendor.repository.VendorRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -57,7 +58,7 @@ public class AuthServiceImpl implements AuthService {
   private final Clock clock;
 
   /** Hash compared against when the email is unknown, so timing does not reveal it. */
-  private volatile String dummyHash;
+  private final AtomicReference<String> dummyHash = new AtomicReference<>();
 
   /** {@inheritDoc} */
   @Override
@@ -169,10 +170,10 @@ public class AuthServiceImpl implements AuthService {
    * @return the dummy hash
    */
   private String dummyHash() {
-    String hash = dummyHash;
+    String hash = dummyHash.get();
     if (hash == null) {
-      hash = passwordEncoder.encode(TokenHasher.newToken());
-      dummyHash = hash;
+      dummyHash.compareAndSet(null, passwordEncoder.encode(TokenHasher.newToken()));
+      hash = dummyHash.get();
     }
     return hash;
   }

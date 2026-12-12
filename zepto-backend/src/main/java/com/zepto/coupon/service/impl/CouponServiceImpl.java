@@ -124,7 +124,7 @@ public class CouponServiceImpl implements CouponService {
 
   /** {@inheritDoc} */
   @Override
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, noRollbackFor = CouponNotApplicableException.class)
   public AppliedCoupon evaluate(String code, Long userId, BigDecimal subtotal) {
     String normalized = normalize(code);
     Coupon coupon =

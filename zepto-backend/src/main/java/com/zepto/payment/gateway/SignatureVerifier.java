@@ -1,21 +1,16 @@
 package com.zepto.payment.gateway;
 
 import java.nio.charset.StandardCharsets;
-import java.security.InvalidKeyException;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Locale;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
+import org.apache.commons.codec.digest.HmacAlgorithms;
+import org.apache.commons.codec.digest.HmacUtils;
 
 /**
  * HMAC-SHA256 signature checks used by Razorpay, compared in constant time with {@link
  * MessageDigest#isEqual} so the comparison does not leak how many characters matched.
  */
 public final class SignatureVerifier {
-
-  private static final String ALGORITHM = "HmacSHA256";
 
   /** Prevents instantiation. */
   private SignatureVerifier() {}
@@ -28,13 +23,8 @@ public final class SignatureVerifier {
    * @return lower-case hex signature
    */
   public static String hmacSha256Hex(String payload, String secret) {
-    try {
-      Mac mac = Mac.getInstance(ALGORITHM);
-      mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), ALGORITHM));
-      return HexFormat.of().formatHex(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
-    } catch (NoSuchAlgorithmException | InvalidKeyException ex) {
-      throw new IllegalStateException("HmacSHA256 is required by the Java platform", ex);
-    }
+    return new HmacUtils(HmacAlgorithms.HMAC_SHA_256, secret.getBytes(StandardCharsets.UTF_8))
+        .hmacHex(payload.getBytes(StandardCharsets.UTF_8));
   }
 
   /**

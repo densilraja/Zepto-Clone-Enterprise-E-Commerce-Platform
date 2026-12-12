@@ -99,7 +99,7 @@ public class JwtService {
       return new AuthenticatedUser(
           Long.valueOf(claims.getSubject()), email, UserRole.valueOf(role));
     } catch (IllegalArgumentException ex) {
-      throw new MissingClaimException("Token has an invalid subject or role");
+      throw new MissingClaimException("Token has an invalid subject or role", ex);
     }
   }
 
@@ -144,6 +144,16 @@ public class JwtService {
      */
     MissingClaimException(String message) {
       super(message);
+    }
+
+    /**
+     * Creates the exception with its cause.
+     *
+     * @param message detail message
+     * @param cause the underlying parsing failure
+     */
+    MissingClaimException(String message, Throwable cause) {
+      super(message, cause);
     }
   }
 }

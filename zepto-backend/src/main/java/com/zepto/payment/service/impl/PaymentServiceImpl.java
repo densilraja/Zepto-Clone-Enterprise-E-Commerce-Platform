@@ -24,6 +24,7 @@ import com.zepto.payment.repository.PaymentWebhookEventRepository;
 import com.zepto.payment.service.PaymentService;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,7 +61,10 @@ public class PaymentServiceImpl implements PaymentService {
   /** {@inheritDoc} */
   @Override
   public PaymentResponse createPayment(Long customerId, Long orderId) {
-    PendingPayment pending = transactionTemplate.execute(status -> prepare(customerId, orderId));
+    PendingPayment pending =
+        Objects.requireNonNull(
+            transactionTemplate.execute(status -> prepare(customerId, orderId)),
+            "prepare returned null");
     if (pending.existing() != null) {
       return pending.existing();
     }
@@ -274,7 +278,8 @@ public class PaymentServiceImpl implements PaymentService {
     try {
       return objectMapper.readTree(payload);
     } catch (JsonProcessingException ex) {
-      throw new BusinessException(ErrorCode.MALFORMED_REQUEST, "Webhook body is not valid JSON");
+      throw new BusinessException(
+          ErrorCode.MALFORMED_REQUEST, "Webhook body is not valid JSON", ex);
     }
   }
 
@@ -286,7 +291,7 @@ public class PaymentServiceImpl implements PaymentService {
    * @return derived id
    */
   private static String deriveEventId(JsonNode root, String type) {
-    return (type + ":" + root.path("created_at").asText() + ":" + root.path("payload").hashCode());
+    return type + ":" + root.path("created_at").asText() + ":" + root.path("payload").hashCode();
   }
 
   /**

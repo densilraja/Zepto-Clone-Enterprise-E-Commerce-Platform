@@ -1,6 +1,7 @@
 package com.zepto.analytics.repository;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 /**
  * Raw aggregate row: revenue, order count and units. Aggregates over no rows come back as {@code
@@ -12,6 +13,9 @@ import java.math.BigDecimal;
  */
 public record Totals(BigDecimal revenue, Long orders, Long units) {
 
+  /** Boxed zero used when an aggregate is {@code null}. */
+  private static final Long ZERO_COUNT = 0L;
+
   /**
    * Replaces {@code null} aggregates with zero.
    *
@@ -21,7 +25,7 @@ public record Totals(BigDecimal revenue, Long orders, Long units) {
    */
   public Totals {
     revenue = revenue == null ? BigDecimal.ZERO : revenue;
-    orders = orders == null ? 0L : orders;
-    units = units == null ? 0L : units;
+    orders = Objects.requireNonNullElse(orders, ZERO_COUNT);
+    units = Objects.requireNonNullElse(units, ZERO_COUNT);
   }
 }

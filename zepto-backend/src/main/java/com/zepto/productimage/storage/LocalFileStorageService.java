@@ -36,7 +36,10 @@ public class LocalFileStorageService implements FileStorageService {
   public String store(String key, byte[] content, String contentType) {
     Path target = resolve(key);
     try {
-      Files.createDirectories(target.getParent());
+      Path parent = target.getParent();
+      if (parent != null) {
+        Files.createDirectories(parent);
+      }
       Files.write(target, content, StandardOpenOption.CREATE_NEW);
     } catch (IOException ex) {
       throw new StorageException("Could not store the file", ex);

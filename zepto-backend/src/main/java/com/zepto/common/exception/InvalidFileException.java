@@ -13,4 +13,14 @@ public class InvalidFileException extends BusinessException {
   public InvalidFileException(String message) {
     super(ErrorCode.INVALID_FILE, message);
   }
+
+  /**
+   * Creates the exception with its cause.
+   *
+   * @param message client-safe detail message
+   * @param cause the underlying failure
+   */
+  public InvalidFileException(String message, Throwable cause) {
+    super(ErrorCode.INVALID_FILE, message, cause);
+  }
 }

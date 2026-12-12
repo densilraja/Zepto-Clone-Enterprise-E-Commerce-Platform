@@ -20,6 +20,10 @@
     <exclude name="GuardLogStatement"/>
     <!-- Spring injects into private fields of tests only; production uses constructors. -->
     <exclude name="UnusedPrivateMethod"/>
+    <!-- MapStruct mappers and channel ports are injected beans, never lambdas. -->
+    <exclude name="ImplicitFunctionalInterface"/>
+    <!-- BaseEntity is an abstract @MappedSuperclass that must not be instantiated. -->
+    <exclude name="AbstractClassWithoutAbstractMethod"/>
   </rule>
 
   <rule ref="category/java/errorprone.xml">

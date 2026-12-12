@@ -55,7 +55,7 @@ public class ProductImageController {
     try {
       content = file.getBytes();
     } catch (IOException ex) {
-      throw new InvalidFileException("Could not read the uploaded file");
+      throw new InvalidFileException("Could not read the uploaded file", ex);
     }
     ProductImageResponse image = imageService.upload(actor, productId, content);
     return ResponseEntity.created(URI.create(image.url())).body(image);

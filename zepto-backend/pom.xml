@@ -174,6 +174,10 @@
       <version>${awssdk.version}</version>
     </dependency>
     <dependency>
+      <groupId>commons-codec</groupId>
+      <artifactId>commons-codec</artifactId>
+    </dependency>
+    <dependency>
       <groupId>com.github.f4b6a3</groupId>
       <artifactId>ulid-creator</artifactId>
       <version>${ulid-creator.version}</version>
@@ -234,6 +238,11 @@
       <version>${greenmail.version}</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.awaitility</groupId>
+      <artifactId>awaitility</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <profiles>
@@ -256,6 +265,7 @@
         <skipStaticAnalysis>true</skipStaticAnalysis>
         <skipITs>true</skipITs>
         <jacoco.skip>true</jacoco.skip>
+        <maven.javadoc.skip>true</maven.javadoc.skip>
       </properties>
     </profile>
     <!-- OWASP Dependency-Check: ./mvnw verify -Powasp (CI runs it; needs NVD_API_KEY for speed). -->
@@ -598,6 +608,16 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-javadoc-plugin</artifactId>
+        <executions>
+          <execution>
+            <!-- Fails the build on any Javadoc doclint warning, private members included. -->
+            <id>javadoc-lint</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>javadoc-no-fork</goal>
+            </goals>
+          </execution>
+        </executions>
         <configuration>
           <show>private</show>
           <doclint>all,-missing</doclint>

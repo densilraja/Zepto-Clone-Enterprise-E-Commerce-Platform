@@ -30,10 +30,8 @@ public class OpenApiConfig {
    */
   @Bean
   public OpenAPI zeptoOpenApi(ObjectProvider<BuildProperties> buildProperties) {
-    String version =
-        buildProperties.getIfAvailable() == null
-            ? "dev"
-            : buildProperties.getIfAvailable().getVersion();
+    BuildProperties build = buildProperties.getIfAvailable();
+    String version = build == null ? "dev" : build.getVersion();
     String errorCodes =
         Arrays.stream(ErrorCode.values())
             .map(c -> "* `" + c.name() + "` (" + c.getStatus().value() + "): " + c.getTitle())
