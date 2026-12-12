@@ -1,0 +1,9 @@
+Subject: Your Zepto seller account is approved
+
+Hi,
+
+Good news: {{shopName}} is approved. You can now sign in and list your products.
+
+Questions? Write to {{supportAddress}}.
+
+Team Zepto

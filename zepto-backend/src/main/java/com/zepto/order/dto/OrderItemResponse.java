@@ -2,27 +2,14 @@ package com.zepto.order.dto;
 
 import java.math.BigDecimal;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class OrderItemResponse {
-
-    private Long productId;
-
-    private String productName;
-
-    private Integer quantity;
-
-    private BigDecimal price;
-
-    private BigDecimal totalPrice;
-
-}
+/**
+ * One order line.
+ *
+ * @param productId product id
+ * @param productName name at purchase time
+ * @param quantity units
+ * @param price unit price paid
+ * @param totalPrice line total
+ */
+public record OrderItemResponse(
+    Long productId, String productName, int quantity, BigDecimal price, BigDecimal totalPrice) {}

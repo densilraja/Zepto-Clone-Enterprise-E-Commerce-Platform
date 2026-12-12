@@ -1,0 +1,11 @@
+Subject: Your Zepto seller account is suspended
+
+Hi,
+
+{{shopName}} is suspended and its products are hidden from customers.
+
+Reason: {{reason}}
+
+Write to {{supportAddress}} to resolve this.
+
+Team Zepto

@@ -1,47 +1,71 @@
 package com.zepto.config;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Component;
-
+import com.zepto.common.logging.MaskingUtils;
+import com.zepto.common.validation.ValidationPatterns;
 import com.zepto.user.entity.User;
 import com.zepto.user.entity.UserRole;
 import com.zepto.user.repository.UserRepository;
-
+import java.util.Locale;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Creates the first administrator from {@link AdminBootstrapProperties}.
+ *
+ * <p>Runs only when both bootstrap variables are set and no administrator exists yet. A weak
+ * password stops start-up instead of creating an insecure account. The password is never logged.
+ */
+@Slf4j
 @Component
 @RequiredArgsConstructor
-public class AdminInitializer implements CommandLineRunner {
+public class AdminInitializer implements ApplicationRunner {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(AdminInitializer.class);
+  /** Placeholder phone number for the bootstrap account; the admin should update it. */
+  static final String BOOTSTRAP_PHONE = "9000000000";
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+  private static final Pattern STRONG_PASSWORD = Pattern.compile(ValidationPatterns.PASSWORD);
 
-    @Override
-    public void run(String... args) {
+  private final AdminBootstrapProperties properties;
+  private final UserRepository userRepository;
+  private final PasswordEncoder passwordEncoder;
 
-        if (userRepository.existsByRole(UserRole.ADMIN)) {
-            log.info("Admin account already exists. Skipping initialization.");
-            return;
-        }
-
-        User admin = User.builder()
-                .firstName("Admin")
-                .lastName("User")
-                .email("admin@zepto.com")
-                .phone("9999999999")
-                .password(passwordEncoder.encode("Admin@123"))
-                .role(UserRole.ADMIN)
-                .enabled(true)
-                .build();
-
-        userRepository.save(admin);
-
-        log.info("Default admin account created successfully.");
+  /**
+   * Creates the admin account when configured.
+   *
+   * @param args application arguments (unused)
+   */
+  @Override
+  @Transactional
+  public void run(ApplicationArguments args) {
+    if (!properties.isConfigured()) {
+      log.debug("Admin bootstrap not configured; skipping");
+      return;
     }
+    if (userRepository.existsByRole(UserRole.ADMIN)) {
+      log.info("Admin bootstrap skipped: an administrator already exists");
+      return;
+    }
+    if (!STRONG_PASSWORD.matcher(properties.password()).matches()) {
+      throw new IllegalStateException(
+          "ADMIN_BOOTSTRAP_PASSWORD " + ValidationPatterns.PASSWORD_MESSAGE);
+    }
+    String email = properties.email().trim().toLowerCase(Locale.ROOT);
+    User admin =
+        User.builder()
+            .firstName("Platform")
+            .lastName("Admin")
+            .email(email)
+            .passwordHash(passwordEncoder.encode(properties.password()))
+            .phone(BOOTSTRAP_PHONE)
+            .role(UserRole.ADMIN)
+            .build();
+    userRepository.save(admin);
+    log.info("Admin bootstrap created administrator {}", MaskingUtils.maskEmail(email));
+  }
 }

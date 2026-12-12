@@ -1,0 +1,26 @@
+# Automated tests. The datasource comes from Testcontainers (@ServiceConnection).
+spring:
+  flyway:
+    locations: classpath:db/migration
+  mail:
+    host: localhost
+    port: 3025
+
+app:
+  jwt:
+    secret: dGVzdC1vbmx5LWtleS10ZXN0LW9ubHkta2V5LXRlc3Qtb25seS0xMjM0NTY3OA==
+  razorpay:
+    key-id: rzp_test_placeholder
+    key-secret: test-key-secret
+    webhook-secret: test-webhook-secret
+  scheduling:
+    enabled: false
+  rate-limit:
+    enabled: false
+  auth:
+    refresh-cookie-secure: false
+  storage:
+    local-directory: ${java.io.tmpdir}/zepto-test-uploads
+  notification:
+    email-enabled: true
+    sms-enabled: true

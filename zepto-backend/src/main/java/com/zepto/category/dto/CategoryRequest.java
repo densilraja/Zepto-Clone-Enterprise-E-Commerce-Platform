@@ -1,27 +1,24 @@
 package com.zepto.category.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
-@Getter
-@Setter
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class CategoryRequest {
-
-    @NotBlank(message = "Category name is required")
-    @Size(max = 100, message = "Category name cannot exceed 100 characters")
-    private String name;
-
-    @Size(max = 500, message = "Description cannot exceed 500 characters")
-    private String description;
-
-    @NotBlank(message = "Image URL is required")
-    private String imageUrl;
-}
+/**
+ * Create or update a category.
+ *
+ * @param name unique name
+ * @param description optional description
+ * @param imageUrl HTTPS or relative image URL
+ * @param active whether shoppers can see it; defaults to {@code true}
+ */
+public record CategoryRequest(
+    @Schema(example = "Fruits & Vegetables") @NotBlank @Size(max = 100) String name,
+    @Size(max = 500) String description,
+    @Schema(example = "https://cdn.example.com/categories/fruits.png")
+        @NotBlank
+        @Size(max = 500)
+        @Pattern(regexp = "^(https://|/).*", message = "must be an https:// or relative URL")
+        String imageUrl,
+    Boolean active) {}

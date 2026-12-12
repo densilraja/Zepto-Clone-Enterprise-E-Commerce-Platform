@@ -1,39 +1,30 @@
 package com.zepto.inventory.dto;
 
-import java.time.LocalDateTime;
-
 import com.zepto.inventory.entity.InventoryStatus;
+import java.time.Instant;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class InventoryResponse {
-
-    private Long id;
-
-    private Long productId;
-
-    private String productName;
-
-    private Integer quantity;
-
-    private Integer reservedQuantity;
-
-    private Integer availableQuantity;
-
-    private String warehouse;
-
-    private InventoryStatus status;
-
-    private LocalDateTime createdAt;
-
-    private LocalDateTime updatedAt;
-}
+/**
+ * Stock of one product.
+ *
+ * @param id inventory id
+ * @param productId product id
+ * @param productName product name
+ * @param totalQuantity physical stock
+ * @param reservedQuantity units held for unpaid orders
+ * @param availableQuantity units that can be ordered
+ * @param lowStockThreshold low-stock threshold
+ * @param warehouse warehouse code
+ * @param status stock status
+ * @param updatedAt last change
+ */
+public record InventoryResponse(
+    Long id,
+    Long productId,
+    String productName,
+    int totalQuantity,
+    int reservedQuantity,
+    int availableQuantity,
+    int lowStockThreshold,
+    String warehouse,
+    InventoryStatus status,
+    Instant updatedAt) {}

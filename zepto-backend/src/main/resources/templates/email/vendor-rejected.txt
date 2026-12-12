@@ -1,0 +1,11 @@
+Subject: Your Zepto seller application
+
+Hi,
+
+We could not approve {{shopName}} at this time.
+
+Reason: {{reason}}
+
+You can reply to {{supportAddress}} with updated documents.
+
+Team Zepto

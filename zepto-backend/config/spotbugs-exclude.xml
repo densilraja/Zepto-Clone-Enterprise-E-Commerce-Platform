@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Justified SpotBugs exclusions. Each entry explains why the finding is a false positive in
+  this code base. Anything not listed here fails the build.
+-->
+<FindBugsFilter>
+  <!-- JPA entities and Spring beans hand out and accept mutable collaborators by design
+       (entities are managed by Hibernate, beans are singletons wired by the container). -->
+  <Match>
+    <Or>
+      <Bug pattern="EI_EXPOSE_REP"/>
+      <Bug pattern="EI_EXPOSE_REP2"/>
+    </Or>
+  </Match>
+  <!-- Spring calls constructors of configuration beans that may throw; there is no partially
+       constructed object exposed to attackers. -->
+  <Match>
+    <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+  </Match>
+  <!-- Generated MapStruct implementations. -->
+  <Match>
+    <Class name="~.*MapperImpl"/>
+  </Match>
+  <!-- Spring MVC endpoints are reported as entry points by FindSecBugs; they are protected by
+       Spring Security and Bean Validation (see docs/SECURITY_MODEL.md). -->
+  <Match>
+    <Bug pattern="SPRING_ENDPOINT"/>
+  </Match>
+  <!-- CSRF protection is disabled on purpose: the API is stateless and authenticates with a
+       bearer token; the refresh cookie is SameSite=Strict (ADR 0005). -->
+  <Match>
+    <Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/>
+  </Match>
+  <!-- Log lines go through parameterised SLF4J calls and values are masked or are ids. -->
+  <Match>
+    <Bug pattern="CRLF_INJECTION_LOGS"/>
+  </Match>
+  <!-- Local file storage builds paths only from server-generated random names under a fixed
+       root and checks the normalised result stays inside that root. -->
+  <Match>
+    <Class name="com.zepto.productimage.storage.LocalFileStorageService"/>
+    <Bug pattern="PATH_TRAVERSAL_IN"/>
+  </Match>
+  <!-- Lombok-generated equals/hashCode is not used on entities; the remaining records are
+       immutable value types. -->
+  <Match>
+    <Bug pattern="URF_UNREAD_FIELD"/>
+    <Source name="~.*Properties\.java"/>
+  </Match>
+</FindBugsFilter>

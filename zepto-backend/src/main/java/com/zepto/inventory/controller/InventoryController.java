@@ -1,96 +1,91 @@
 package com.zepto.inventory.controller;
 
-import java.util.List;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
-
-import com.zepto.inventory.dto.InventoryRequest;
+import com.zepto.common.web.PageResponse;
 import com.zepto.inventory.dto.InventoryResponse;
+import com.zepto.inventory.dto.InventoryUpdateRequest;
+import com.zepto.inventory.entity.InventoryStatus;
 import com.zepto.inventory.service.InventoryService;
-
+import com.zepto.security.AuthenticatedUser;
+import com.zepto.security.CurrentUser;
+import com.zepto.security.Roles;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
+/** Stock management. VENDOR (own products) or ADMIN. */
 @RestController
-@RequestMapping("/api/v1/inventory")
+@RequestMapping("/api/v1/manage/inventory")
 @RequiredArgsConstructor
-@Validated
+@PreAuthorize(Roles.VENDOR_OR_ADMIN)
+@Tag(name = "Inventory", description = "View and set stock. VENDOR (own products) or ADMIN.")
 public class InventoryController {
 
-    private final InventoryService inventoryService;
+  private final InventoryService inventoryService;
 
-    @PostMapping
-    public ResponseEntity<InventoryResponse> createInventory(
-            @Valid @RequestBody InventoryRequest request) {
+  /**
+   * Lists inventory, for example {@code ?status=LOW_STOCK}.
+   *
+   * @param actor current user
+   * @param status optional status filter
+   * @param pageable page, size (max 100) and sort
+   * @return one page of inventory
+   */
+  @GetMapping
+  @Operation(summary = "List inventory")
+  @ApiResponse(responseCode = "200", description = "Page of inventory")
+  public PageResponse<InventoryResponse> list(
+      @CurrentUser AuthenticatedUser actor,
+      @RequestParam(required = false) InventoryStatus status,
+      @ParameterObject @PageableDefault(sort = "id") Pageable pageable) {
+    return inventoryService.list(actor, status, pageable);
+  }
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(inventoryService.createInventory(request));
-    }
+  /**
+   * Returns the inventory of one product.
+   *
+   * @param actor current user
+   * @param productId product id
+   * @return the inventory
+   */
+  @GetMapping("/products/{productId}")
+  @Operation(summary = "Get the inventory of a product")
+  @ApiResponse(responseCode = "200", description = "Inventory")
+  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
+  public InventoryResponse get(@CurrentUser AuthenticatedUser actor, @PathVariable Long productId) {
+    return inventoryService.get(actor, productId);
+  }
 
-    @GetMapping
-    public ResponseEntity<List<InventoryResponse>> getAllInventory() {
-
-        return ResponseEntity.ok(
-                inventoryService.getAllInventory());
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<InventoryResponse> getInventoryById(
-            @PathVariable Long id) {
-
-        return ResponseEntity.ok(
-                inventoryService.getInventoryById(id));
-    }
-
-    @GetMapping("/product/{productId}")
-    public ResponseEntity<InventoryResponse> getInventoryByProduct(
-            @PathVariable Long productId) {
-
-        return ResponseEntity.ok(
-                inventoryService.getInventoryByProduct(productId));
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<InventoryResponse> updateInventory(
-            @PathVariable Long id,
-            @Valid @RequestBody InventoryRequest request) {
-
-        return ResponseEntity.ok(
-                inventoryService.updateInventory(id, request));
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteInventory(
-            @PathVariable Long id) {
-
-        inventoryService.deleteInventory(id);
-
-        return ResponseEntity.ok("Inventory deleted successfully.");
-    }
-
-    @GetMapping("/low-stock")
-    public ResponseEntity<List<InventoryResponse>> getLowStockProducts() {
-
-        return ResponseEntity.ok(
-                inventoryService.getLowStockProducts());
-    }
-
-    @GetMapping("/status/{status}")
-    public ResponseEntity<List<InventoryResponse>> getInventoryByStatus(
-            @PathVariable String status) {
-
-        return ResponseEntity.ok(
-                inventoryService.getInventoryByStatus(status));
-    }
-
-    @GetMapping("/warehouse")
-    public ResponseEntity<List<InventoryResponse>> getInventoryByWarehouse(
-            @RequestParam String warehouse) {
-
-        return ResponseEntity.ok(
-                inventoryService.getInventoryByWarehouse(warehouse));
-    }
+  /**
+   * Sets the stock of a product.
+   *
+   * @param actor current user
+   * @param productId product id
+   * @param request new stock
+   * @return the updated inventory
+   */
+  @PutMapping("/products/{productId}")
+  @Operation(summary = "Set the stock of a product")
+  @ApiResponse(responseCode = "200", description = "Updated")
+  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
+  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
+  @ApiResponse(responseCode = "422", description = "BUSINESS_RULE_VIOLATION (below reserved)")
+  public InventoryResponse update(
+      @CurrentUser AuthenticatedUser actor,
+      @PathVariable Long productId,
+      @Valid @RequestBody InventoryUpdateRequest request) {
+    return inventoryService.update(actor, productId, request);
+  }
 }

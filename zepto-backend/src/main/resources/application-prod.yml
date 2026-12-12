@@ -1,0 +1,29 @@
+# Production. Every value without a default must come from the environment.
+spring:
+  jpa:
+    show-sql: false
+  datasource:
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+
+server:
+  tomcat:
+    threads:
+      max: 200
+    connection-timeout: 10s
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+
+app:
+  security:
+    hsts-enabled: true
+    api-docs-public: ${API_DOCS_PUBLIC:false}
+  auth:
+    refresh-cookie-secure: true
+
+logging:
+  structured:
+    format:
+      console: ecs
