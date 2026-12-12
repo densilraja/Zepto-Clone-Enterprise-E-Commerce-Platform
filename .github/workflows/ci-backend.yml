@@ -30,6 +30,14 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Cache Maven distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('zepto-backend/.mvn/wrapper/maven-wrapper.properties') }}
+      # Maven Central occasionally refuses the wrapper's download; retry with backoff.
+      - name: Download Maven
+        run: for i in 1 2 3 4 5; do ./mvnw -B -v && exit 0; sleep $((i * 10)); done; exit 1
       # Spotless, Checkstyle, SpotBugs, PMD, unit + integration tests (Testcontainers MySQL),
       # JaCoCo coverage gates and Javadoc doclint all run in verify.
       - name: Verify
@@ -63,10 +71,25 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Cache Maven distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('zepto-backend/.mvn/wrapper/maven-wrapper.properties') }}
+      # Maven Central occasionally refuses the wrapper's download; retry with backoff.
+      - name: Download Maven
+        run: for i in 1 2 3 4 5; do ./mvnw -B -v && exit 0; sleep $((i * 10)); done; exit 1
+      # Needs an NVD_API_KEY repository secret (free from https://nvd.nist.gov/developers/request-an-api-key).
+      # Without it the NVD refuses downloads, so the check is skipped with a warning instead of failing.
       - name: Dependency check
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: ./mvnw -B -ntp -Powasp -DskipTests -Djacoco.skip=true -DskipStaticAnalysis=true verify
+        run: |
+          if [ -z "$NVD_API_KEY" ]; then
+            echo "::warning::NVD_API_KEY secret is not set; skipping OWASP dependency check."
+            exit 0
+          fi
+          ./mvnw -B -ntp -Powasp -DskipTests -Djacoco.skip=true -DskipStaticAnalysis=true verify
 
   docker:
     name: Docker image
