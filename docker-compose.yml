@@ -14,6 +14,8 @@ services:
       MYSQL_USER: ${DB_USERNAME:?set DB_USERNAME in .env}
       MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:3306:3306' # for running the backend outside Docker
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -27,6 +29,7 @@ services:
     restart: unless-stopped
     ports:
       - '8025:8025'
+      - '127.0.0.1:1025:1025'
 
   backend:
     build: ./zepto-backend
