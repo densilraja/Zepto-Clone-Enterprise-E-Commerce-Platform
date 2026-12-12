@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { cart, page, product } from '@/test/fixtures';
+import { cart, emptyCart, page, product } from '@/test/fixtures';
 import { renderRoute } from '@/test/render';
 import { API, problem, server } from '@/test/server';
 
@@ -54,15 +54,66 @@ describe('HomePage', () => {
     });
   });
 
-  it('adds to the cart for customers and reports errors', async () => {
-    server.use(http.post(`${API}/cart/items`, () => HttpResponse.json(cart({ totalItems: 3 }))));
+  it('adds to the cart for customers, then shows the quantity in the cart', async () => {
+    server.use(
+      http.get(`${API}/cart`, () => HttpResponse.json(emptyCart)),
+      http.post(`${API}/cart/items`, () =>
+        HttpResponse.json(cart({ items: [{ ...cart().items[0]!, quantity: 1 }], totalItems: 1 })),
+      ),
+    );
     const { user } = renderRoute('/', { as: 'USER' });
     await user.click(await screen.findByRole('button', { name: 'Add Banana to cart' }));
     expect(await screen.findByText('Added to cart')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cart, 3 items' })).toBeInTheDocument();
-    server.use(http.post(`${API}/cart/items`, () => problem(409, 'Only 1 left')));
-    await user.click(screen.getByRole('button', { name: 'Add Banana to cart' }));
+    expect(screen.getByRole('link', { name: 'Cart, 1 items' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Banana in cart' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Banana to cart' })).not.toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(screen.queryByText('Added to cart')).not.toBeInTheDocument();
+      },
+      { timeout: 4000 },
+    );
+  });
+
+  it('reports errors when adding to the cart', async () => {
+    server.use(
+      http.get(`${API}/cart`, () => HttpResponse.json(emptyCart)),
+      http.post(`${API}/cart/items`, () => problem(409, 'Only 1 left')),
+    );
+    const { user } = renderRoute('/', { as: 'USER' });
+    await user.click(await screen.findByRole('button', { name: 'Add Banana to cart' }));
     expect(await screen.findByText('Only 1 left')).toBeInTheDocument();
+  });
+
+  it('shows the cart quantity for products already in the cart and changes it', async () => {
+    const quantities: number[] = [];
+    let removed = false;
+    server.use(
+      http.put(`${API}/cart/items/10`, async ({ request }) => {
+        const { quantity } = (await request.json()) as { quantity: number };
+        quantities.push(quantity);
+        return HttpResponse.json(
+          cart({ items: [{ ...cart().items[0]!, quantity }], totalItems: quantity }),
+        );
+      }),
+      http.delete(`${API}/cart/items/10`, () => {
+        removed = true;
+        return HttpResponse.json(emptyCart);
+      }),
+    );
+    const { user } = renderRoute('/', { as: 'USER' });
+    const stepper = await screen.findByRole('group', { name: 'Banana in cart' });
+    expect(within(stepper).getByText('2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Banana to cart' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add one more Banana' }));
+    expect(await within(stepper).findByText('3')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove one Banana' }));
+    await user.click(await screen.findByRole('button', { name: 'Remove one Banana' }));
+    expect(await within(stepper).findByText('1')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove Banana from cart' }));
+    expect(await screen.findByRole('button', { name: 'Add Banana to cart' })).toBeInTheDocument();
+    expect(quantities).toEqual([3, 2, 1]);
+    expect(removed).toBe(true);
   });
 
   it('stops staff accounts from shopping and hides out of stock buttons', async () => {

@@ -1,13 +1,23 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { errorMessage } from '@/api/http';
 import { shopApi } from '@/api/shop';
-import type { Product } from '@/api/types';
+import type { Cart, Product } from '@/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { Button } from './ui';
-import { useState } from 'react';
 
-/** Adds one unit to the cart; sends guests to sign in first. */
+/** Most units of one product a cart line can hold (matches the backend limit). */
+const MAX_PER_LINE = 50;
+
+/** How long a success message stays on screen. */
+const MESSAGE_MS = 2500;
+
+/**
+ * Adds a product to the cart. Once the product is in the cart it shows a
+ * quantity stepper instead, so the page always reflects what is in the cart.
+ * Guests are sent to sign in first.
+ */
 export function AddToCartButton({
   product,
   quantity = 1,
@@ -19,43 +29,109 @@ export function AddToCartButton({
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
-  const [message, setMessage] = useState<string | null>(null);
+  const isCustomer = user?.role === 'USER';
+  const cart = useQuery({ queryKey: ['cart'], queryFn: shopApi.cart, enabled: isCustomer });
+  const inCart = isCustomer
+    ? (cart.data?.items.find((item) => item.productId === product.id)?.quantity ?? 0)
+    : 0;
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!message || message.error) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setMessage(null);
+    }, MESSAGE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [message]);
+
   const mutation = useMutation({
-    mutationFn: () => shopApi.addToCart(product.id, quantity),
-    onSuccess: (cart) => {
-      queryClient.setQueryData(['cart'], cart);
-      setMessage('Added to cart');
+    mutationFn: (action: () => Promise<Cart>) => action(),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['cart'], data);
     },
     onError: (error) => {
-      setMessage(errorMessage(error));
+      setMessage({ text: errorMessage(error), error: true });
     },
   });
 
-  if (!product.inStock) {
+  if (!product.inStock && inCart === 0) {
     return <p className="muted">Out of stock</p>;
   }
-  const onClick = () => {
+
+  const onAdd = () => {
     if (!user) {
       void navigate('/login', { state: { from: location.pathname } });
       return;
     }
-    if (user.role !== 'USER') {
-      setMessage('Only customer accounts can shop.');
+    if (!isCustomer) {
+      setMessage({ text: 'Only customer accounts can shop.', error: true });
       return;
     }
-    mutation.mutate();
+    mutation.mutate(() => shopApi.addToCart(product.id, quantity), {
+      onSuccess: () => {
+        setMessage({ text: 'Added to cart', error: false });
+      },
+    });
   };
+  const onIncrease = () => {
+    setMessage(null);
+    mutation.mutate(() => shopApi.setQuantity(product.id, inCart + 1));
+  };
+  const onDecrease = () => {
+    setMessage(null);
+    mutation.mutate(() =>
+      inCart <= 1
+        ? shopApi.removeFromCart(product.id)
+        : shopApi.setQuantity(product.id, inCart - 1),
+    );
+  };
+
+  const maxQuantity = Math.min(MAX_PER_LINE, product.availableQuantity);
   return (
     <div className="add-to-cart">
-      <Button
-        onClick={onClick}
-        busy={mutation.isPending}
-        aria-label={`Add ${product.name} to cart`}
+      {inCart > 0 ? (
+        <div className="qty-stepper" role="group" aria-label={`${product.name} in cart`}>
+          <button
+            type="button"
+            onClick={onDecrease}
+            disabled={mutation.isPending}
+            aria-label={
+              inCart <= 1 ? `Remove ${product.name} from cart` : `Remove one ${product.name}`
+            }
+          >
+            −
+          </button>
+          <span aria-live="polite" aria-label={`${inCart} in cart`}>
+            {inCart}
+          </span>
+          <button
+            type="button"
+            onClick={onIncrease}
+            disabled={mutation.isPending || inCart >= maxQuantity}
+            aria-label={`Add one more ${product.name}`}
+          >
+            +
+          </button>
+        </div>
+      ) : (
+        <Button
+          onClick={onAdd}
+          busy={mutation.isPending}
+          aria-label={`Add ${product.name} to cart`}
+        >
+          Add
+        </Button>
+      )}
+      <span
+        className={`sr-status${message?.error ? ' error-text' : ''}`}
+        role="status"
+        aria-live="polite"
       >
-        Add
-      </Button>
-      <span className="sr-status" role="status" aria-live="polite">
-        {message}
+        {message?.text}
       </span>
     </div>
   );

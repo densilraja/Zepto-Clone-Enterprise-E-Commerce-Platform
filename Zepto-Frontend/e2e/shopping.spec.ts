@@ -29,6 +29,8 @@ test('guest is asked to sign in, then adds to cart', async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
   await page.getByRole('button', { name: 'Add Banana to cart' }).click();
   await expect(page.getByRole('link', { name: 'Cart, 1 items' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Banana in cart' })).toBeVisible();
+  await expect(page.getByText('Added to cart')).toBeHidden({ timeout: 5000 });
   await page.getByRole('link', { name: 'Cart, 1 items' }).click();
   await page.getByRole('button', { name: 'Increase Banana' }).click();
   await expect(page.getByRole('link', { name: 'Cart, 2 items' })).toBeVisible();
