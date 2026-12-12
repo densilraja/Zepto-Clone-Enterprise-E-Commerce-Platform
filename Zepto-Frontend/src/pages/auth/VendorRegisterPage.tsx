@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { z } from 'zod';
 import { authApi } from '@/api/auth';
 import { BUSINESS_TYPES } from '@/api/types';
+import { AuthShell } from '@/components/AuthShell';
 import { Button, ErrorAlert, Notice, SelectField, TextField } from '@/components/ui';
 import { humanize } from '@/lib/format';
 import { applyServerErrors } from '@/lib/forms';
@@ -55,19 +56,19 @@ export default function VendorRegisterPage() {
 
   if (apply.isSuccess) {
     return (
-      <section className="auth-card">
+      <AuthShell wide>
         <h1>Application received</h1>
         <Notice>
           Thanks, {apply.data.shopName} is waiting for approval. We will email you when an admin has
           reviewed it.
         </Notice>
         <Link to="/login">Back to sign in</Link>
-      </section>
+      </AuthShell>
     );
   }
 
   return (
-    <section className="auth-card wide">
+    <AuthShell wide>
       <h1>Sell on Zepto</h1>
       {failure ? <ErrorAlert error={new Error(failure)} /> : null}
       <form
@@ -127,10 +128,10 @@ export default function VendorRegisterPage() {
             {...register('businessType')}
           />
         </fieldset>
-        <Button type="submit" busy={apply.isPending}>
+        <Button type="submit" className="block" busy={apply.isPending}>
           Submit application
         </Button>
       </form>
-    </section>
+    </AuthShell>
   );
 }

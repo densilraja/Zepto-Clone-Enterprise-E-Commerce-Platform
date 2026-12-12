@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { authApi } from '@/api/auth';
+import { AuthShell } from '@/components/AuthShell';
 import { Button, ErrorAlert, TextField } from '@/components/ui';
 import { applyServerErrors } from '@/lib/forms';
 import { registerSchema, type RegisterForm } from '@/lib/validation';
@@ -34,8 +35,11 @@ export default function RegisterPage() {
   });
 
   return (
-    <section className="auth-card">
-      <h1>Create your account</h1>
+    <AuthShell>
+      <div>
+        <h1>Create your account</h1>
+        <p className="page-sub">It takes less than a minute.</p>
+      </div>
       {failure ? <ErrorAlert error={new Error(failure)} /> : null}
       <form
         noValidate
@@ -82,13 +86,13 @@ export default function RegisterPage() {
           error={errors.password?.message}
           {...register('password')}
         />
-        <Button type="submit" busy={signUp.isPending}>
+        <Button type="submit" className="block" busy={signUp.isPending}>
           Create account
         </Button>
       </form>
-      <p>
+      <p className="auth-foot">
         Already have an account? <Link to="/login">Sign in</Link>
       </p>
-    </section>
+    </AuthShell>
   );
 }

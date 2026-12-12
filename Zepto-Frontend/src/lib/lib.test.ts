@@ -126,3 +126,17 @@ describe('razorpay', () => {
     await expect(second).resolves.toBeUndefined();
   });
 });
+
+describe('catalog', () => {
+  it('picks category artwork, tints and discounts', async () => {
+    const { categoryEmoji, categoryTint, discountPercent } = await import('./catalog');
+    expect(categoryEmoji('Fresh Fruits')).toBe('🍎');
+    expect(categoryEmoji('Unknown aisle')).toBe('🛍️');
+    expect(categoryEmoji(undefined)).toBe('🛍️');
+    expect(categoryTint(1)).toBe(categoryTint(9));
+    expect(categoryTint(undefined)).toMatch(/^#/);
+    expect(discountPercent(60, 48)).toBe(20);
+    expect(discountPercent(60, 60)).toBe(0);
+    expect(discountPercent(0, 0)).toBe(0);
+  });
+});

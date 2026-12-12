@@ -21,11 +21,19 @@ function Tracking({ orderId }: { orderId: number }) {
   const d = tracking.data;
   return (
     <section aria-labelledby="tracking" className="card">
-      <h2 id="tracking">Delivery</h2>
-      <p>
-        <StatusBadge status={d.status} /> {d.partnerName}
-        {d.partnerPhone ? ` · ${d.partnerPhone}` : ''}
-      </p>
+      <h2 id="tracking" className="card-title">
+        Delivery
+      </h2>
+      <div className="partner">
+        <span className="avatar" aria-hidden="true">
+          🛵
+        </span>
+        <p>
+          <strong>{d.partnerName}</strong>
+          {d.partnerPhone ? <span className="muted"> · {d.partnerPhone}</span> : null}
+        </p>
+        <StatusBadge status={d.status} />
+      </div>
       <ol className="timeline">
         {d.events.map((e) => (
           <li key={`${e.status}-${e.recordedAt}`}>

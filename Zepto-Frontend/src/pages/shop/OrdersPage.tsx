@@ -16,26 +16,29 @@ export default function OrdersPage() {
   });
   return (
     <div className="stack">
-      <PageHeader title="My orders" />
+      <PageHeader title="My orders" subtitle="Track deliveries and reorder your favourites." />
       <QueryBoundary query={orders}>
         {(data) =>
           data.content.length === 0 ? (
-            <EmptyState title="No orders yet">
+            <EmptyState title="No orders yet" icon="📦">
               <Link to="/">Start shopping</Link>
             </EmptyState>
           ) : (
             <>
               <ul className="list">
                 {data.content.map((o) => (
-                  <li key={o.id} className="card row">
-                    <div>
-                      <Link to={`/orders/${o.id}`}>
+                  <li key={o.id} className="card order-row">
+                    <span className="order-icon" aria-hidden="true">
+                      📦
+                    </span>
+                    <div className="order-main">
+                      <Link to={`/orders/${String(o.id)}`} className="order-link">
                         <strong>Order {o.orderNumber}</strong>
                       </Link>
-                      <p className="muted">{formatDateTime(o.placedAt)}</p>
+                      <p className="muted small">{formatDateTime(o.placedAt)}</p>
                     </div>
                     <StatusBadge status={o.status} />
-                    <strong>{formatMoney(o.totalAmount)}</strong>
+                    <strong className="order-amount">{formatMoney(o.totalAmount)}</strong>
                   </li>
                 ))}
               </ul>

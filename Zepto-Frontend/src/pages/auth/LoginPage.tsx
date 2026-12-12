@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { authApi } from '@/api/auth';
+import { AuthShell } from '@/components/AuthShell';
 import { Button, ErrorAlert, TextField } from '@/components/ui';
 import { emailSchema } from '@/lib/validation';
 import { HOME_BY_ROLE, useAuthStore } from '@/store/authStore';
@@ -37,8 +38,11 @@ export default function LoginPage() {
   });
 
   return (
-    <section className="auth-card">
-      <h1>Sign in</h1>
+    <AuthShell>
+      <div>
+        <h1>Sign in</h1>
+        <p className="page-sub">Welcome back. Sign in to continue shopping.</p>
+      </div>
       {failure ? <ErrorAlert error={failure} /> : null}
       <form
         noValidate
@@ -62,14 +66,14 @@ export default function LoginPage() {
           error={errors.password?.message}
           {...register('password')}
         />
-        <Button type="submit" busy={login.isPending}>
+        <Button type="submit" className="block" busy={login.isPending}>
           Sign in
         </Button>
       </form>
-      <p>
+      <p className="auth-foot">
         New here? <Link to="/register">Create an account</Link> or{' '}
         <Link to="/vendor/register">sell on Zepto</Link>.
       </p>
-    </section>
+    </AuthShell>
   );
 }
