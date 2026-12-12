@@ -39,7 +39,9 @@ jobs:
       - name: Build backend
         if: matrix.language == 'java-kotlin'
         working-directory: zepto-backend
-        run: ./mvnw -B -ntp -Pquick -DskipTests -Dspotless.check.skip=true compile
+        run: |
+          for i in 1 2 3 4 5; do ./mvnw -B -v && break; sleep $((i * 10)); done
+          ./mvnw -B -ntp -Pquick -DskipTests -Dspotless.check.skip=true compile
       - uses: github/codeql-action/analyze@v3
         with:
           category: /language:${{ matrix.language }}

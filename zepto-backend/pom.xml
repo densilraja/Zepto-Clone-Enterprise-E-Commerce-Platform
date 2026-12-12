@@ -268,7 +268,7 @@
         <maven.javadoc.skip>true</maven.javadoc.skip>
       </properties>
     </profile>
-    <!-- OWASP Dependency-Check: ./mvnw verify -Powasp (CI runs it; needs NVD_API_KEY for speed). -->
+    <!-- OWASP Dependency-Check: ./mvnw verify -Powasp (CI runs it; needs an NVD_API_KEY secret). -->
     <profile>
       <id>owasp</id>
       <build>
