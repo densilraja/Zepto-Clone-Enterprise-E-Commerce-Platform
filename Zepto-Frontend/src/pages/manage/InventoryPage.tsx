@@ -16,12 +16,13 @@ import {
 function InventoryRow({ item, onSaved }: { item: Inventory; onSaved: () => Promise<unknown> }) {
   const [total, setTotal] = useState(String(item.totalQuantity));
   const [threshold, setThreshold] = useState(String(item.lowStockThreshold));
+  const [warehouse, setWarehouse] = useState(item.warehouse ?? '');
   const save = useMutation({
     mutationFn: () =>
       manageApi.updateInventory(item.productId, {
         totalQuantity: Number(total),
         lowStockThreshold: Number(threshold),
-        ...(item.warehouse ? { warehouse: item.warehouse } : {}),
+        warehouse: warehouse.trim(),
       }),
     onSuccess: onSaved,
   });
@@ -62,6 +63,17 @@ function InventoryRow({ item, onSaved }: { item: Inventory; onSaved: () => Promi
               value={threshold}
               onChange={(e) => {
                 setThreshold(e.target.value);
+              }}
+            />
+          </label>
+          <label>
+            Warehouse{' '}
+            <input
+              required
+              maxLength={100}
+              value={warehouse}
+              onChange={(e) => {
+                setWarehouse(e.target.value);
               }}
             />
           </label>

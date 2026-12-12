@@ -140,10 +140,10 @@ describe('ManageProductsPage', () => {
     ).toBeInTheDocument();
     fireEvent.change(input, {
       target: {
-        files: [new File([new Uint8Array(3 * 1024 * 1024)], 'big.png', { type: 'image/png' })],
+        files: [new File([new Uint8Array(6 * 1024 * 1024)], 'big.png', { type: 'image/png' })],
       },
     });
-    expect(await within(dialog).findByText('Images must be 2 MB or smaller.')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Images must be 5 MB or smaller.')).toBeInTheDocument();
     fireEvent.change(input, {
       target: { files: [new File(['png'], 'ok.png', { type: 'image/png' })] },
     });

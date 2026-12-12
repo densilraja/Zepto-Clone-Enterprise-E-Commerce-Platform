@@ -31,15 +31,21 @@ const schema = z
       .string()
       .transform((v) => v.toUpperCase())
       .pipe(z.string().regex(COUPON_CODE, '3-30 letters, digits, - or _')),
-    description: z.string().max(255).optional(),
+    description: z.string().max(500).optional(),
     discountType: z.enum(['PERCENTAGE', 'FIXED']),
     discountValue: z.preprocess(
       optionalNumber,
       z.number({ error: 'Enter a value' }).positive('Must be more than 0'),
     ),
-    minimumOrderAmount: optionalPositive,
+    minimumOrderAmount: z.preprocess(
+      optionalNumber,
+      z.number({ error: 'Enter a minimum, 0 for none' }).min(0, 'Cannot be negative'),
+    ),
     maximumDiscount: optionalPositive,
-    expiresAt: z.string().optional(),
+    expiresAt: z
+      .string()
+      .min(1, 'Choose an expiry date')
+      .refine((v) => new Date(v).getTime() > Date.now(), 'Must be in the future'),
     perUserLimit: optionalInt,
     totalUsageLimit: optionalInt,
     active: z.boolean(),
@@ -63,8 +69,8 @@ const FIELDS = [
 ];
 
 /** Converts a datetime-local value to an ISO instant. */
-function toInstant(local?: string): string | undefined {
-  return local ? new Date(local).toISOString() : undefined;
+function toInstant(local: string): string {
+  return new Date(local).toISOString();
 }
 
 /** Create or edit a coupon. */
@@ -84,14 +90,14 @@ function CouponEditor({ initial, onDone }: { initial: Coupon | undefined; onDone
           description: initial.description ?? '',
           discountType: initial.discountType,
           discountValue: initial.discountValue,
-          minimumOrderAmount: initial.minimumOrderAmount ?? '',
+          minimumOrderAmount: initial.minimumOrderAmount,
           maximumDiscount: initial.maximumDiscount ?? '',
-          expiresAt: initial.expiresAt ? initial.expiresAt.slice(0, 16) : '',
+          expiresAt: initial.expiresAt.slice(0, 16),
           perUserLimit: initial.perUserLimit,
           totalUsageLimit: initial.totalUsageLimit ?? '',
           active: initial.active,
         }
-      : { discountType: 'PERCENTAGE', active: true, perUserLimit: 1 },
+      : { discountType: 'PERCENTAGE', active: true, perUserLimit: 1, minimumOrderAmount: 0 },
   });
   const submit = async (v: CouponFormValues) => {
     const body: CouponRequest = {

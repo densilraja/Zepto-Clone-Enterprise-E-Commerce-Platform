@@ -61,10 +61,13 @@ describe('CategoriesPage', () => {
       await within(dialog).findByText('Must be an https:// or relative URL'),
     ).toBeInTheDocument();
     await user.clear(within(dialog).getByLabelText('Image URL'));
+    await user.type(within(dialog).getByLabelText('Image URL'), '/img/dairy.png');
     await user.type(within(dialog).getByLabelText('Description'), 'Milk and more');
     await user.click(within(dialog).getByRole('button', { name: 'Save category' }));
     await waitFor(() => {
-      expect(calls[0]).toBe('create {"name":"Dairy","active":true,"description":"Milk and more"}');
+      expect(calls[0]).toBe(
+        'create {"name":"Dairy","active":true,"description":"Milk and more","imageUrl":"/img/dairy.png"}',
+      );
     });
 
     await user.click(await screen.findByRole('button', { name: 'Edit Fruits' }));
@@ -88,6 +91,7 @@ describe('CategoriesPage', () => {
     await user.click(await screen.findByRole('button', { name: 'New category' }));
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText('Name'), 'Fruits');
+    await user.type(within(dialog).getByLabelText('Image URL'), 'https://cdn.example.com/f.png');
     await user.click(within(dialog).getByRole('button', { name: 'Save category' }));
     expect(await within(dialog).findByText('A category with this name exists')).toBeInTheDocument();
   });
@@ -171,6 +175,13 @@ describe('CouponsPage', () => {
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText('Code'), 'SAVE10');
     await user.type(within(dialog).getByLabelText('Discount value'), '10');
+    await user.click(within(dialog).getByRole('button', { name: 'Save coupon' }));
+    expect(await within(dialog).findByText('Choose an expiry date')).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Expires at'), '2020-01-01T00:00');
+    await user.click(within(dialog).getByRole('button', { name: 'Save coupon' }));
+    expect(await within(dialog).findByText('Must be in the future')).toBeInTheDocument();
+    await user.clear(within(dialog).getByLabelText('Expires at'));
+    await user.type(within(dialog).getByLabelText('Expires at'), '2099-01-01T00:00');
     await user.click(within(dialog).getByRole('button', { name: 'Save coupon' }));
     expect(await within(dialog).findByText('Code already exists')).toBeInTheDocument();
   });
@@ -348,11 +359,17 @@ describe('DeliveryPage', () => {
     await user.type(within(dialog).getByLabelText('Email'), 'sam@example.com');
     await user.type(within(dialog).getByLabelText('Mobile number'), '9123456789');
     await user.type(within(dialog).getByLabelText('Temporary password'), 'Rider@123');
+    await user.type(within(dialog).getByLabelText('Vehicle number'), 'bad');
+    await user.click(within(dialog).getByRole('button', { name: 'Create partner' }));
+    expect(
+      await within(dialog).findByText('Enter a vehicle number like KA01AB1234'),
+    ).toBeInTheDocument();
+    await user.clear(within(dialog).getByLabelText('Vehicle number'));
+    await user.type(within(dialog).getByLabelText('Vehicle number'), 'ka 01 ab 1234');
     await user.click(within(dialog).getByRole('button', { name: 'Create partner' }));
     await waitFor(() => {
-      expect(created).toMatchObject({ email: 'sam@example.com' });
+      expect(created).toMatchObject({ email: 'sam@example.com', vehicleNumber: 'KA01AB1234' });
     });
-    expect((created as Record<string, unknown>).vehicleNumber).toBeUndefined();
   });
 
   it('shows an empty state and server errors', async () => {

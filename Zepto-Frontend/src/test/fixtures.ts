@@ -47,7 +47,12 @@ export function auth(role: UserRole = 'USER'): AuthResponse {
   return { accessToken: `token-${role}`, tokenType: 'Bearer', expiresIn: 900, user: user(role) };
 }
 
-export const category: Category = { id: 1, name: 'Fruits', active: true };
+export const category: Category = {
+  id: 1,
+  name: 'Fruits',
+  imageUrl: 'https://cdn.example.com/fruits.png',
+  active: true,
+};
 
 export function product(overrides: Partial<Product> = {}): Product {
   return {
@@ -194,6 +199,7 @@ export function inventory(overrides: Partial<Inventory> = {}): Inventory {
     reservedQuantity: 2,
     availableQuantity: 8,
     lowStockThreshold: 5,
+    warehouse: 'BLR-1',
     status: 'IN_STOCK',
     ...overrides,
   };

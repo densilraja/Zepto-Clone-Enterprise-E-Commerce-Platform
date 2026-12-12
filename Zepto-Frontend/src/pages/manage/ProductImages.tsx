@@ -4,10 +4,10 @@ import { manageApi } from '@/api/manage';
 import type { Product } from '@/api/types';
 import { Button, ErrorAlert } from '@/components/ui';
 
-const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES = 5 * 1024 * 1024;
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-/** Upload and remove a product's images (JPEG, PNG or WebP up to 2 MB). */
+/** Upload and remove a product's images (JPEG, PNG or WebP up to 5 MB). */
 export function ProductImages({ product }: { product: Product }) {
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
@@ -18,7 +18,7 @@ export function ProductImages({ product }: { product: Product }) {
         return Promise.reject(new Error('Choose a JPEG, PNG or WebP image.'));
       }
       if (file.size > MAX_BYTES) {
-        return Promise.reject(new Error('Images must be 2 MB or smaller.'));
+        return Promise.reject(new Error('Images must be 5 MB or smaller.'));
       }
       return manageApi.uploadImage(product.id, file);
     },

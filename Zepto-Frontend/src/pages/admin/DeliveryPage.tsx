@@ -8,10 +8,15 @@ import { Modal } from '@/components/Modal';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Button, EmptyState, ErrorAlert, PageHeader, TextField } from '@/components/ui';
 import { applyServerErrors } from '@/lib/forms';
-import { registerSchema } from '@/lib/validation';
+import { registerSchema, VEHICLE_NUMBER } from '@/lib/validation';
 
-const schema = registerSchema.extend({ vehicleNumber: z.string().max(20).optional() });
-type PartnerForm = z.infer<typeof schema>;
+const schema = registerSchema.extend({
+  vehicleNumber: z
+    .string()
+    .transform((v) => v.toUpperCase().replace(/\s/g, ''))
+    .pipe(z.string().regex(VEHICLE_NUMBER, 'Enter a vehicle number like KA01AB1234')),
+});
+type PartnerForm = z.output<typeof schema>;
 const FIELDS = ['firstName', 'lastName', 'email', 'phone', 'password', 'vehicleNumber'];
 
 /** Creates a delivery partner account. */
@@ -23,10 +28,10 @@ function PartnerEditor({ onDone }: { onDone: () => void }) {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<PartnerForm>({ resolver: zodResolver(schema) });
+  } = useForm<z.input<typeof schema>, unknown, PartnerForm>({ resolver: zodResolver(schema) });
   const submit = async (values: PartnerForm) => {
     try {
-      await adminApi.createPartner({ ...values, vehicleNumber: values.vehicleNumber || undefined });
+      await adminApi.createPartner(values);
       await queryClient.invalidateQueries({ queryKey: ['partners'] });
       onDone();
     } catch (error) {

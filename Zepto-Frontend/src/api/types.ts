@@ -115,7 +115,7 @@ export interface Category {
 export interface CategoryRequest {
   name: string;
   description?: string;
-  imageUrl?: string;
+  imageUrl: string;
   active: boolean;
 }
 
@@ -207,9 +207,9 @@ export interface Coupon {
   description?: string;
   discountType: DiscountType;
   discountValue: number;
-  minimumOrderAmount?: number;
+  minimumOrderAmount: number;
   maximumDiscount?: number;
-  expiresAt?: string;
+  expiresAt: string;
   active: boolean;
   perUserLimit: number;
   totalUsageLimit?: number;
@@ -221,9 +221,9 @@ export interface CouponRequest {
   description?: string;
   discountType: DiscountType;
   discountValue: number;
-  minimumOrderAmount?: number;
+  minimumOrderAmount: number;
   maximumDiscount?: number;
-  expiresAt?: string;
+  expiresAt: string;
   perUserLimit?: number;
   totalUsageLimit?: number;
   active: boolean;
@@ -310,7 +310,7 @@ export interface DeliveryPartner {
 }
 
 export interface CreateDeliveryPartnerRequest extends RegisterRequest {
-  vehicleNumber?: string;
+  vehicleNumber: string;
 }
 
 export interface Inventory {
@@ -328,7 +328,7 @@ export interface Inventory {
 export interface InventoryUpdateRequest {
   totalQuantity: number;
   lowStockThreshold: number;
-  warehouse?: string;
+  warehouse: string;
 }
 
 export interface Vendor {

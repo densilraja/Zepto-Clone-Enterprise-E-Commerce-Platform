@@ -1,0 +1,84 @@
+name: CI backend
+
+on:
+  push:
+    branches: [main]
+    paths: ['zepto-backend/**', '.github/workflows/ci-backend.yml']
+  pull_request:
+    paths: ['zepto-backend/**', '.github/workflows/ci-backend.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: zepto-backend
+
+jobs:
+  verify:
+    name: Build, static analysis and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Spotless, Checkstyle, SpotBugs, PMD, unit + integration tests (Testcontainers MySQL),
+      # JaCoCo coverage gates and Javadoc doclint all run in verify.
+      - name: Verify
+        run: ./mvnw -B -ntp verify
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: zepto-backend/target/site/jacoco
+          retention-days: 14
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            zepto-backend/target/surefire-reports
+            zepto-backend/target/failsafe-reports
+          retention-days: 14
+
+  dependency-check:
+    name: OWASP dependency check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    if: github.event_name == 'push' || github.event_name == 'schedule'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Dependency check
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: ./mvnw -B -ntp -Powasp -DskipTests -Djacoco.skip=true -DskipStaticAnalysis=true verify
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-24.04
+    needs: verify
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: zepto-backend
+          push: false
+          tags: zepto-backend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

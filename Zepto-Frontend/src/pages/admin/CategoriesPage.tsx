@@ -14,11 +14,9 @@ const schema = z.object({
   name: z.string().trim().min(2, 'At least 2 characters').max(100),
   description: z.string().max(500).optional(),
   imageUrl: z
-    .union([
-      z.literal(''),
-      z.string().regex(/^(https:\/\/|\/).*/, 'Must be an https:// or relative URL'),
-    ])
-    .optional(),
+    .string()
+    .max(500)
+    .regex(/^(https:\/\/|\/).*/, 'Must be an https:// or relative URL'),
   active: z.boolean(),
 });
 type CategoryForm = z.infer<typeof schema>;
@@ -54,7 +52,7 @@ function CategoryEditor({
       name: values.name,
       active: values.active,
       ...(values.description ? { description: values.description } : {}),
-      ...(values.imageUrl ? { imageUrl: values.imageUrl } : {}),
+      imageUrl: values.imageUrl,
     };
     try {
       if (initial) {
