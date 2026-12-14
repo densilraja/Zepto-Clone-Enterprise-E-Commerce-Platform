@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.zepto.auth.service.AuthProperties;
 import com.zepto.auth.service.AuthResult;
 import com.zepto.auth.service.AuthService;
+import com.zepto.auth.service.PasswordResetService;
 import com.zepto.common.exception.InvalidTokenException;
 import com.zepto.support.ControllerTest;
 import com.zepto.support.Fixtures;
@@ -35,6 +36,7 @@ class AuthControllerTest {
 
   @Autowired private MockMvc mvc;
   @MockitoBean private AuthService service;
+  @MockitoBean private PasswordResetService passwordResetService;
 
   @Test
   void registerAndLoginSetTheRefreshCookie() throws Exception {
@@ -71,6 +73,25 @@ class AuthControllerTest {
         .andExpect(cookie().maxAge("zepto_refresh", 0));
     verify(service).logout("old");
     mvc.perform(post("/api/v1/auth/logout")).andExpect(status().isNoContent());
+  }
+
+  @Test
+  void forgotAndResetPasswordAcceptValidRequests() throws Exception {
+    mvc.perform(
+            post("/api/v1/auth/forgot-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"a@example.com\"}"))
+        .andExpect(status().isNoContent());
+    verify(passwordResetService).requestOtp("a@example.com");
+
+    mvc.perform(
+            post("/api/v1/auth/reset-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"email\":\"a@example.com\",\"otp\":\"123456\","
+                        + "\"newPassword\":\"NewSecret@123\"}"))
+        .andExpect(status().isNoContent());
+    verify(passwordResetService).resetPassword(any());
   }
 
   @Test

@@ -158,6 +158,16 @@ app:
         path-pattern: /api/v1/auth/refresh
         capacity: 20
         period: PT1M
+      - name: forgot-password
+        method: POST
+        path-pattern: /api/v1/auth/forgot-password
+        capacity: 3
+        period: PT1M
+      - name: reset-password
+        method: POST
+        path-pattern: /api/v1/auth/reset-password
+        capacity: 5
+        period: PT1M
       - name: place-order
         method: POST
         path-pattern: /api/v1/orders

@@ -131,3 +131,39 @@ describe('VendorRegisterPage', () => {
     expect(await screen.findByText('GSTIN already registered')).toBeInTheDocument();
   });
 });
+
+describe('ForgotPasswordPage', () => {
+  it('requests an email OTP and resets the password', async () => {
+    const calls: unknown[] = [];
+    server.use(
+      http.post(`${API}/auth/forgot-password`, async ({ request }) => {
+        calls.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post(`${API}/auth/reset-password`, async ({ request }) => {
+        const body = (await request.json()) as { otp: string };
+        calls.push(body);
+        return body.otp === '654321'
+          ? new HttpResponse(null, { status: 204 })
+          : problem(401, 'Invalid or expired verification code');
+      }),
+    );
+    const { user } = renderRoute('/forgot-password');
+    await user.type(await screen.findByLabelText('Email'), 'asha@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send verification code' }));
+
+    await user.type(await screen.findByLabelText('Verification code (OTP)'), '000000');
+    await user.type(screen.getByLabelText('New password'), 'NewSecret@123');
+    await user.type(screen.getByLabelText('Confirm new password'), 'NewSecret@123');
+    await user.click(screen.getByRole('button', { name: 'Reset password' }));
+    expect(await screen.findByText('Invalid or expired verification code')).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText('Verification code (OTP)'));
+    await user.type(screen.getByLabelText('Verification code (OTP)'), '654321');
+    await user.click(screen.getByRole('button', { name: 'Reset password' }));
+    expect(
+      await screen.findByText('Password changed. All previous sessions have been signed out.'),
+    ).toBeInTheDocument();
+    expect(calls[0]).toEqual({ email: 'asha@example.com' });
+  });
+});

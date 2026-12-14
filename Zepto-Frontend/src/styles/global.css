@@ -2794,6 +2794,131 @@ details[open] summary {
   }
 }
 
+/* Interactive Maps (Leaflet + OpenStreetMap/Carto) */
+.map-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+}
+.map-picker-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.map-search-box {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  gap: var(--space-2);
+}
+.map-search-box input {
+  flex: 1;
+  min-height: 36px;
+}
+.locate-btn {
+  white-space: nowrap;
+  border: 1px solid var(--c-brand-100);
+  background: var(--c-brand-50);
+  color: var(--c-brand);
+}
+.map-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  max-height: 180px;
+  overflow-y: auto;
+}
+.map-results li + li {
+  border-top: 1px solid var(--c-border);
+}
+.map-results button {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+.map-results button:hover {
+  background: var(--c-brand-50);
+}
+.map-canvas {
+  width: 100%;
+  height: 250px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--c-border);
+  z-index: 1;
+}
+.tracking-map-canvas {
+  width: 100%;
+  height: 260px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--c-border);
+  margin-bottom: var(--space-4);
+  z-index: 1;
+}
+.map-hint {
+  margin: 0;
+}
+.zepto-map-pin-wrap,
+.zepto-rider-pin-wrap {
+  background: transparent;
+  border: 0;
+}
+.zepto-map-pin {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-brand) 100%);
+  border: 3px solid #fff;
+  box-shadow: 0 6px 14px rgb(60 0 107 / 38%);
+}
+.zepto-map-pin::after {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: 5px;
+  border-radius: 50%;
+  background: #fff;
+}
+.zepto-rider-pin {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2.5px solid var(--c-brand-600);
+  box-shadow: 0 4px 12px rgb(60 0 107 / 30%);
+  font-size: 1.1rem;
+}
+
+.login-aux {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

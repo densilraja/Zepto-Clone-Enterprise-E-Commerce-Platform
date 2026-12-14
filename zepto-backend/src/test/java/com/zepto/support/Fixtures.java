@@ -77,7 +77,9 @@ public final class Fixtures {
         "MH",
         "411001",
         AddressType.HOME,
-        true);
+        true,
+        null,
+        null);
   }
 
   /**
@@ -163,6 +165,8 @@ public final class Fixtures {
         "Asha",
         "1 Main",
         "9876543210",
+        null,
+        null,
         NOW,
         NOW,
         null,
