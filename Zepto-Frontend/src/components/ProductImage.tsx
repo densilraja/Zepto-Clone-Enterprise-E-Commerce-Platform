@@ -1,21 +1,23 @@
 import { useState } from 'react';
-import { categoryEmoji, categoryTint } from '@/lib/catalog';
+import { categoryTint, productEmoji } from '@/lib/catalog';
 
 interface ProductImageProps {
   src: string | undefined;
   alt: string;
+  productName?: string | undefined;
   categoryId?: number | undefined;
   categoryName?: string | undefined;
   size?: 'thumb' | 'card' | 'large';
 }
 
 /**
- * Product photo that falls back to a tinted category illustration when there is no image or
+ * Product photo that falls back to a studio-tinted product illustration when there is no image or
  * the image fails to load, so a broken URL never shows a broken-image icon.
  */
 export function ProductImage({
   src,
   alt,
+  productName,
   categoryId,
   categoryName,
   size = 'card',
@@ -25,7 +27,7 @@ export function ProductImage({
   if (!src || failed) {
     return (
       <div className={`product-img placeholder ${size}`} style={style} aria-hidden="true">
-        <span>{categoryEmoji(categoryName)}</span>
+        <span className="product-art-glyph">{productEmoji(productName ?? alt, categoryName)}</span>
       </div>
     );
   }

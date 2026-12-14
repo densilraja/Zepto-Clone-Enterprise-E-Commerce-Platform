@@ -82,6 +82,6 @@ describe('ProductImage', () => {
     );
     fireEvent.error(screen.getByAltText('Banana'));
     expect(screen.queryByAltText('Banana')).not.toBeInTheDocument();
-    expect(container.textContent).toBe('🍎');
+    expect(container.textContent).toBe('🍌');
   });
 });
