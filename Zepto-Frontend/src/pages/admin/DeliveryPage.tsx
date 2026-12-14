@@ -1,12 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { adminApi } from '@/api/admin';
 import { Modal } from '@/components/Modal';
 import { QueryBoundary } from '@/components/QueryBoundary';
-import { Button, EmptyState, ErrorAlert, PageHeader, TextField } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  ErrorAlert,
+  PageHeader,
+  Pagination,
+  TextField,
+} from '@/components/ui';
 import { applyServerErrors } from '@/lib/forms';
 import { registerSchema, VEHICLE_NUMBER } from '@/lib/validation';
 
@@ -82,8 +89,13 @@ function PartnerEditor({ onDone }: { onDone: () => void }) {
 
 /** Delivery partners. Orders are assigned from the order screen. */
 export default function DeliveryPage() {
+  const [page, setPage] = useState(0);
   const [creating, setCreating] = useState(false);
-  const partners = useQuery({ queryKey: ['partners', 'all'], queryFn: () => adminApi.partners(0) });
+  const partners = useQuery({
+    queryKey: ['partners', 'all', page],
+    queryFn: () => adminApi.partners(page),
+    placeholderData: keepPreviousData,
+  });
   return (
     <div className="stack">
       <PageHeader
@@ -106,26 +118,29 @@ export default function DeliveryPage() {
           data.content.length === 0 ? (
             <EmptyState title="No delivery partners yet" />
           ) : (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Phone</th>
-                  <th scope="col">Vehicle</th>
-                  <th scope="col">Available</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.content.map((p) => (
-                  <tr key={p.id}>
-                    <td>{p.name}</td>
-                    <td>{p.phone}</td>
-                    <td>{p.vehicleNumber ?? '—'}</td>
-                    <td>{p.available ? 'Yes' : 'On a delivery'}</td>
+            <>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Phone</th>
+                    <th scope="col">Vehicle</th>
+                    <th scope="col">Available</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.content.map((p) => (
+                    <tr key={p.id}>
+                      <td>{p.name}</td>
+                      <td>{p.phone}</td>
+                      <td>{p.vehicleNumber ?? '—'}</td>
+                      <td>{p.available ? 'Yes' : 'On a delivery'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />
+            </>
           )
         }
       </QueryBoundary>

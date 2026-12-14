@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { cart, emptyCart } from '@/test/fixtures';
+import { cart, coupon, emptyCart } from '@/test/fixtures';
 import { renderRoute } from '@/test/render';
 import { API, problem, server } from '@/test/server';
 
@@ -78,5 +78,24 @@ describe('CartPage', () => {
     expect(await screen.findByText('SAVE10')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Remove coupon' }));
     expect(await screen.findByLabelText('Coupon code')).toBeInTheDocument();
+  });
+
+  it('lists available coupons and applies one with a click', async () => {
+    server.use(
+      http.get(`${API}/coupons`, () =>
+        HttpResponse.json([
+          coupon(),
+          coupon({ id: 5, code: 'FLAT50', discountType: 'FIXED', discountValue: 50 }),
+        ]),
+      ),
+      http.post(`${API}/cart/coupon`, () =>
+        HttpResponse.json(
+          cart({ couponCode: 'SAVE10', couponMessage: '10% off', discount: 10, total: 90 }),
+        ),
+      ),
+    );
+    const { user } = renderRoute('/cart', { as: 'USER' });
+    await user.click(await screen.findByRole('button', { name: 'Apply SAVE10' }));
+    expect(await screen.findByText('SAVE10')).toBeInTheDocument();
   });
 });

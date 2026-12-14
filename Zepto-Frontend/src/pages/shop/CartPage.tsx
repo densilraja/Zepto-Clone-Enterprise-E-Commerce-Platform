@@ -14,6 +14,12 @@ import { formatMoney } from '@/lib/format';
 export default function CartPage() {
   const queryClient = useQueryClient();
   const cart = useQuery({ queryKey: ['cart'], queryFn: shopApi.cart });
+  const hasItems = (cart.data?.items.length ?? 0) > 0;
+  const coupons = useQuery({
+    queryKey: ['coupons'],
+    queryFn: shopApi.coupons,
+    enabled: hasItems && !cart.data?.couponCode,
+  });
   const [code, setCode] = useState('');
   const [actionError, setActionError] = useState<unknown>(null);
   const mutate = useMutation({
@@ -167,22 +173,55 @@ export default function CartPage() {
                       </Button>
                     </div>
                   ) : (
-                    <form onSubmit={onApply} className="coupon-form">
-                      <label htmlFor="coupon" className="sr-only">
-                        Coupon code
-                      </label>
-                      <input
-                        id="coupon"
-                        placeholder="Coupon code"
-                        value={code}
-                        onChange={(e) => {
-                          setCode(e.target.value);
-                        }}
-                      />
-                      <Button type="submit" variant="secondary">
-                        Apply
-                      </Button>
-                    </form>
+                    <>
+                      <form onSubmit={onApply} className="coupon-form">
+                        <label htmlFor="coupon" className="sr-only">
+                          Coupon code
+                        </label>
+                        <input
+                          id="coupon"
+                          placeholder="Coupon code"
+                          value={code}
+                          onChange={(e) => {
+                            setCode(e.target.value);
+                          }}
+                        />
+                        <Button type="submit" variant="secondary">
+                          Apply
+                        </Button>
+                      </form>
+                      {coupons.data && coupons.data.length > 0 ? (
+                        <ul className="list" aria-label="Available coupons">
+                          {coupons.data.map((c) => (
+                            <li key={c.id} className="row">
+                              <span>
+                                <strong className="coupon-code">{c.code}</strong>
+                                <span className="muted small">
+                                  {' '}
+                                  {c.discountType === 'PERCENTAGE'
+                                    ? `${String(c.discountValue)}% off`
+                                    : `${formatMoney(c.discountValue)} off`}
+                                  {c.minimumOrderAmount > 0
+                                    ? ` · min ${formatMoney(c.minimumOrderAmount)}`
+                                    : ''}
+                                </span>
+                              </span>
+                              <Button
+                                variant="ghost"
+                                className="small"
+                                disabled={mutate.isPending}
+                                aria-label={`Apply ${c.code}`}
+                                onClick={() => {
+                                  mutate.mutate(() => shopApi.applyCoupon(c.code));
+                                }}
+                              >
+                                Apply
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </>
                   )}
                 </div>
                 <div className="card bill">

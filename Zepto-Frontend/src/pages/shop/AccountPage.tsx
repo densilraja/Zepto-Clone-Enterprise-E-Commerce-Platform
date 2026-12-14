@@ -249,12 +249,14 @@ export function AddressesSection() {
 
 /** Account settings for any signed-in user. */
 export default function AccountPage({ withAddresses = true }: { withAddresses?: boolean }) {
+  const role = useAuthStore((s) => s.user?.role);
+  const showAddresses = withAddresses && role === 'USER';
   return (
     <div className="stack">
       <PageHeader title="Your account" />
       <ProfileSection />
       <PasswordSection />
-      {withAddresses ? <AddressesSection /> : null}
+      {showAddresses ? <AddressesSection /> : null}
     </div>
   );
 }

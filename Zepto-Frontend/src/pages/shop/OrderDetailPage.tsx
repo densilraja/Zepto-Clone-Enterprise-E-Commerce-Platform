@@ -6,6 +6,7 @@ import { OrderDetails } from '@/components/OrderDetails';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Button, ErrorAlert, Notice, PageHeader, StatusBadge } from '@/components/ui';
 import { CUSTOMER_CANCELLABLE, formatDateTime } from '@/lib/format';
+import { NotFoundPage } from '@/pages/StatusPages';
 import { usePayOrder } from './usePayOrder';
 
 /** Delivery timeline, shown once a partner is assigned. */
@@ -50,8 +51,13 @@ function Tracking({ orderId }: { orderId: number }) {
 /** One order: details, pay-now for unpaid orders, cancel, and delivery tracking. */
 export default function OrderDetailPage() {
   const id = Number(useParams().orderId);
+  const validId = Number.isInteger(id) && id > 0;
   const queryClient = useQueryClient();
-  const order = useQuery({ queryKey: ['order', id], queryFn: () => shopApi.order(id) });
+  const order = useQuery({
+    queryKey: ['order', id],
+    queryFn: () => shopApi.order(id),
+    enabled: validId,
+  });
   const pay = usePayOrder();
   const cancel = useMutation({
     mutationFn: () => shopApi.cancelOrder(id, 'Cancelled by customer'),
@@ -60,6 +66,10 @@ export default function OrderDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ['orders'] });
     },
   });
+
+  if (!validId) {
+    return <NotFoundPage />;
+  }
 
   return (
     <QueryBoundary query={order}>
