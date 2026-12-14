@@ -85,6 +85,9 @@ export async function mockApi(page: Page): Promise<void> {
     if (path === '/cart' && method === 'GET') {
       return json(route, cart());
     }
+    if (path === '/coupons' && method === 'GET') {
+      return json(route, []);
+    }
     if (path === '/cart/items' && method === 'POST') {
       quantity += 1;
       return json(route, cart());

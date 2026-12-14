@@ -112,4 +112,10 @@ describe('AccountPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save address' }));
     expect(await screen.findByText('You can save up to 10 addresses')).toBeInTheDocument();
   });
+
+  it('hides addresses for non-customer roles without calling the addresses API', async () => {
+    renderRoute('/account', { as: 'ADMIN' });
+    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Addresses' })).not.toBeInTheDocument();
+  });
 });

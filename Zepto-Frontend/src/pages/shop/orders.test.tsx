@@ -227,4 +227,9 @@ describe('OrderDetailPage', () => {
     expect(screen.getByText(/On the way/)).toBeInTheDocument();
     expect(screen.getByText('Discount (SAVE10)')).toBeInTheDocument();
   });
+
+  it('shows not found for a non-numeric order id', async () => {
+    renderRoute('/orders/not-a-number', { as: 'USER' });
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  });
 });

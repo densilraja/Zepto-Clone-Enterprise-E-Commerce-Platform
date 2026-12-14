@@ -9,6 +9,7 @@ import { ProductImage } from '@/components/ProductImage';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { discountPercent } from '@/lib/catalog';
 import { formatMoney } from '@/lib/format';
+import { NotFoundPage } from '@/pages/StatusPages';
 
 /** Main image with a row of thumbnails to switch between photos. */
 function Gallery({ product }: { product: Product }) {
@@ -63,7 +64,15 @@ function Gallery({ product }: { product: Product }) {
 /** Product details with images, price and stock. */
 export default function ProductPage() {
   const id = Number(useParams().productId);
-  const product = useQuery({ queryKey: ['product', id], queryFn: () => shopApi.product(id) });
+  const validId = Number.isInteger(id) && id > 0;
+  const product = useQuery({
+    queryKey: ['product', id],
+    queryFn: () => shopApi.product(id),
+    enabled: validId,
+  });
+  if (!validId) {
+    return <NotFoundPage />;
+  }
   return (
     <QueryBoundary query={product}>
       {(p) => {

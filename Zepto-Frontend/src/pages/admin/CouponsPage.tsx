@@ -73,6 +73,13 @@ function toInstant(local: string): string {
   return new Date(local).toISOString();
 }
 
+/** Formats an ISO instant as a local datetime-local input value. */
+function toLocalDateTimeInput(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 /** Create or edit a coupon. */
 function CouponEditor({ initial, onDone }: { initial: Coupon | undefined; onDone: () => void }) {
   const queryClient = useQueryClient();
@@ -92,7 +99,7 @@ function CouponEditor({ initial, onDone }: { initial: Coupon | undefined; onDone
           discountValue: initial.discountValue,
           minimumOrderAmount: initial.minimumOrderAmount,
           maximumDiscount: initial.maximumDiscount ?? '',
-          expiresAt: initial.expiresAt.slice(0, 16),
+          expiresAt: toLocalDateTimeInput(initial.expiresAt),
           perUserLimit: initial.perUserLimit,
           totalUsageLimit: initial.totalUsageLimit ?? '',
           active: initial.active,

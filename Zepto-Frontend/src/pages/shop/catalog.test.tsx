@@ -168,4 +168,9 @@ describe('ProductPage', () => {
     renderRoute('/products/10');
     expect(await screen.findAllByText('Out of stock')).not.toHaveLength(0);
   });
+
+  it('shows not found for a non-numeric product id', async () => {
+    renderRoute('/products/abc');
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  });
 });

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.zepto.common.exception.StorageException;
@@ -13,7 +14,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.retry.annotation.EnableRetry;
 import software.amazon.awssdk.core.exception.SdkClientException;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
@@ -69,20 +73,53 @@ class FileStorageTest {
   }
 
   @Test
-  void s3FailuresBecomeStorageExceptions() {
+  void s3FailuresPropagateForRetryAndRecoverAsStorageExceptions() {
     S3Client s3 = mock(S3Client.class);
-    given(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
-        .willThrow(SdkClientException.create("boom"));
-    willThrow(SdkClientException.create("boom"))
-        .given(s3)
-        .deleteObject(any(DeleteObjectRequest.class));
+    SdkException boom = SdkClientException.create("boom");
+    given(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class))).willThrow(boom);
+    willThrow(boom).given(s3).deleteObject(any(DeleteObjectRequest.class));
     S3FileStorageService storage =
         new S3FileStorageService(s3, props(new StorageProperties.S3("bucket", "ap-south-1", null)));
 
-    assertThatThrownBy(() -> storage.store("k", new byte[] {1}, "image/png"))
-        .isInstanceOf(StorageException.class);
-    assertThatThrownBy(() -> storage.delete("k")).isInstanceOf(StorageException.class);
+    assertThatThrownBy(() -> storage.store("k", new byte[] {1}, "image/png")).isSameAs(boom);
+    assertThatThrownBy(() -> storage.delete("k")).isSameAs(boom);
+    assertThatThrownBy(() -> storage.recoverStore(boom, "k", new byte[] {1}, "image/png"))
+        .isInstanceOf(StorageException.class)
+        .hasCause(boom);
+    assertThatThrownBy(() -> storage.recoverDelete(boom, "k"))
+        .isInstanceOf(StorageException.class)
+        .hasCause(boom);
   }
+
+  @Test
+  void s3OperationsRetryBeforeRecovering() {
+    S3Client s3 = mock(S3Client.class);
+    given(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+        .willThrow(SdkClientException.create("transient"));
+    willThrow(SdkClientException.create("transient"))
+        .given(s3)
+        .deleteObject(any(DeleteObjectRequest.class));
+    try (var context = new AnnotationConfigApplicationContext()) {
+      context.register(RetryConfig.class);
+      context.registerBean(
+          FileStorageService.class,
+          () ->
+              new S3FileStorageService(
+                  s3, props(new StorageProperties.S3("bucket", "ap-south-1", null))));
+      context.refresh();
+      FileStorageService storage = context.getBean(FileStorageService.class);
+
+      assertThatThrownBy(() -> storage.store("k", new byte[] {1}, "image/png"))
+          .isInstanceOf(StorageException.class);
+      assertThatThrownBy(() -> storage.delete("k")).isInstanceOf(StorageException.class);
+      verify(s3, times(3)).putObject(any(PutObjectRequest.class), any(RequestBody.class));
+      verify(s3, times(3)).deleteObject(any(DeleteObjectRequest.class));
+    }
+  }
+
+  /** Enables Spring Retry proxies for the S3 retry test. */
+  @EnableRetry
+  static class RetryConfig {}
 
   @Test
   void s3ClientHonoursCustomEndpoints() {

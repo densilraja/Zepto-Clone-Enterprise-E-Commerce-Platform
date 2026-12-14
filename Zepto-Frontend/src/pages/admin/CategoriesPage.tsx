@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -7,7 +7,7 @@ import { adminApi } from '@/api/admin';
 import type { Category, CategoryRequest } from '@/api/types';
 import { Modal } from '@/components/Modal';
 import { QueryBoundary } from '@/components/QueryBoundary';
-import { Button, ErrorAlert, PageHeader, TextField } from '@/components/ui';
+import { Button, ErrorAlert, PageHeader, Pagination, TextField } from '@/components/ui';
 import { applyServerErrors } from '@/lib/forms';
 
 const schema = z.object({
@@ -90,10 +90,12 @@ function CategoryEditor({
 /** Category management. */
 export default function CategoriesPage() {
   const queryClient = useQueryClient();
+  const [page, setPage] = useState(0);
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
   const categories = useQuery({
-    queryKey: ['admin-categories'],
-    queryFn: () => adminApi.categories(0),
+    queryKey: ['admin-categories', page],
+    queryFn: () => adminApi.categories(page),
+    placeholderData: keepPreviousData,
   });
   const remove = useMutation({
     mutationFn: adminApi.deleteCategory,
@@ -116,45 +118,48 @@ export default function CategoriesPage() {
       {remove.isError ? <ErrorAlert error={remove.error} /> : null}
       <QueryBoundary query={categories}>
         {(data) => (
-          <table className="table">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Active</th>
-                <th scope="col">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.content.map((c) => (
-                <tr key={c.id}>
-                  <td>{c.name}</td>
-                  <td>{c.active ? 'Yes' : 'No'}</td>
-                  <td className="actions">
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        setEditing(c);
-                      }}
-                      aria-label={`Edit ${c.name}`}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        remove.mutate(c.id);
-                      }}
-                      aria-label={`Delete ${c.name}`}
-                    >
-                      Delete
-                    </Button>
-                  </td>
+          <>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Active</th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.content.map((c) => (
+                  <tr key={c.id}>
+                    <td>{c.name}</td>
+                    <td>{c.active ? 'Yes' : 'No'}</td>
+                    <td className="actions">
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          setEditing(c);
+                        }}
+                        aria-label={`Edit ${c.name}`}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          remove.mutate(c.id);
+                        }}
+                        aria-label={`Delete ${c.name}`}
+                      >
+                        Delete
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />
+          </>
         )}
       </QueryBoundary>
       <Modal

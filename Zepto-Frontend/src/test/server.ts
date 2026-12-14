@@ -11,6 +11,7 @@ export const handlers = [
   http.get(`${API}/categories`, () => HttpResponse.json([category])),
   http.get(`${API}/products`, () => HttpResponse.json(page([product()]))),
   http.get(`${API}/cart`, () => HttpResponse.json(cart())),
+  http.get(`${API}/coupons`, () => HttpResponse.json([])),
 ];
 
 export const server = setupServer(...handlers);
