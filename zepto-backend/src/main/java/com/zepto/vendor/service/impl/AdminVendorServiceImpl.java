@@ -1,6 +1,5 @@
-package com.zepto.admin.service.impl;
+package com.zepto.vendor.service.impl;
 
-import com.zepto.admin.service.AdminVendorService;
 import com.zepto.auth.service.RefreshTokenService;
 import com.zepto.common.exception.ResourceNotFoundException;
 import com.zepto.common.web.PageResponse;
@@ -13,6 +12,7 @@ import com.zepto.vendor.entity.VendorStatus;
 import com.zepto.vendor.event.VendorStatusChangedEvent;
 import com.zepto.vendor.mapper.VendorMapper;
 import com.zepto.vendor.repository.VendorRepository;
+import com.zepto.vendor.service.AdminVendorService;
 import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;

@@ -3,8 +3,6 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/zepto?serverTimezone=UTC}
     username: ${DB_USERNAME:zepto}
-  flyway:
-    locations: classpath:db/migration,classpath:db/dev
   jpa:
     show-sql: false
 

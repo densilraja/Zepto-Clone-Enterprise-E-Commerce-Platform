@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { ApiError } from '@/api/http';
 import { shopApi } from '@/api/shop';
+import { DeliveryTrackingMap } from '@/components/map/DeliveryTrackingMap';
 import { OrderDetails } from '@/components/OrderDetails';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Button, ErrorAlert, Notice, PageHeader, StatusBadge } from '@/components/ui';
@@ -9,8 +10,18 @@ import { CUSTOMER_CANCELLABLE, formatDateTime } from '@/lib/format';
 import { NotFoundPage } from '@/pages/StatusPages';
 import { usePayOrder } from './usePayOrder';
 
-/** Delivery timeline, shown once a partner is assigned. */
-function Tracking({ orderId }: { orderId: number }) {
+/** Delivery timeline and map, shown once a partner is assigned. */
+function Tracking({
+  orderId,
+  latitude,
+  longitude,
+  addressLabel,
+}: {
+  orderId: number;
+  latitude?: number;
+  longitude?: number;
+  addressLabel: string;
+}) {
   const tracking = useQuery({
     queryKey: ['tracking', orderId],
     queryFn: () => shopApi.tracking(orderId),
@@ -25,6 +36,14 @@ function Tracking({ orderId }: { orderId: number }) {
       <h2 id="tracking" className="card-title">
         Delivery
       </h2>
+      {latitude !== undefined && longitude !== undefined ? (
+        <DeliveryTrackingMap
+          latitude={latitude}
+          longitude={longitude}
+          status={d.status}
+          addressLabel={addressLabel}
+        />
+      ) : null}
       <div className="partner">
         <span className="avatar" aria-hidden="true">
           🛵
@@ -107,7 +126,12 @@ export default function OrderDetailPage() {
           {cancel.isError ? <ErrorAlert error={cancel.error} /> : null}
           <OrderDetails order={o} />
           {['OUT_FOR_DELIVERY', 'DELIVERED', 'PACKED'].includes(o.status) ? (
-            <Tracking orderId={o.id} />
+            <Tracking
+              orderId={o.id}
+              latitude={o.deliveryLatitude}
+              longitude={o.deliveryLongitude}
+              addressLabel={o.deliveryAddress}
+            />
           ) : null}
         </div>
       )}

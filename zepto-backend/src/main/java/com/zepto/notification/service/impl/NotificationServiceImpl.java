@@ -1,5 +1,6 @@
 package com.zepto.notification.service.impl;
 
+import com.zepto.auth.event.PasswordResetOtpEvent;
 import com.zepto.notification.NotificationProperties;
 import com.zepto.notification.channel.EmailSender;
 import com.zepto.notification.channel.SmsSender;
@@ -77,6 +78,19 @@ public class NotificationServiceImpl implements NotificationService {
               "reason", event.reason() == null ? "Not given" : event.reason(),
               "supportAddress", properties.supportAddress()));
     }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  public void passwordResetOtp(PasswordResetOtpEvent event) {
+    send(
+        event.email(),
+        EmailTemplate.PASSWORD_RESET_OTP,
+        Map.of(
+            "firstName", event.firstName(),
+            "otp", event.otp(),
+            "validMinutes", Integer.toString(event.validMinutes()),
+            "supportAddress", properties.supportAddress()));
   }
 
   /**

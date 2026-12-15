@@ -28,6 +28,10 @@ export const routes: RouteObject[] = [
         element: <GuestOnly />,
         children: [
           { path: 'login', element: page(() => import('@/pages/auth/LoginPage')) },
+          {
+            path: 'forgot-password',
+            element: page(() => import('@/pages/auth/ForgotPasswordPage')),
+          },
           { path: 'register', element: page(() => import('@/pages/auth/RegisterPage')) },
           {
             path: 'vendor/register',

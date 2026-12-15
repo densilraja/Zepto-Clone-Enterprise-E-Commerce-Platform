@@ -1,10 +1,13 @@
 package com.zepto.auth.controller;
 
 import com.zepto.auth.dto.AuthResponse;
+import com.zepto.auth.dto.ForgotPasswordRequest;
 import com.zepto.auth.dto.LoginRequest;
 import com.zepto.auth.dto.RegisterRequest;
+import com.zepto.auth.dto.ResetPasswordRequest;
 import com.zepto.auth.service.AuthResult;
 import com.zepto.auth.service.AuthService;
+import com.zepto.auth.service.PasswordResetService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -35,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
   private final AuthService authService;
+  private final PasswordResetService passwordResetService;
   private final RefreshCookieFactory cookies;
 
   /**
@@ -107,6 +111,39 @@ public class AuthController {
     return ResponseEntity.noContent()
         .header(HttpHeaders.SET_COOKIE, cookies.clear().toString())
         .build();
+  }
+
+  /**
+   * Requests a 6-digit password-reset verification code by email.
+   *
+   * @param request email address
+   * @return 204 regardless of whether the email is registered
+   */
+  @PostMapping("/forgot-password")
+  @Operation(summary = "Request an email OTP to reset a forgotten password")
+  @ApiResponse(responseCode = "204", description = "OTP dispatched if account exists")
+  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
+  @ApiResponse(responseCode = "429", description = "RATE_LIMITED")
+  public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+    passwordResetService.requestOtp(request.email());
+    return ResponseEntity.noContent().build();
+  }
+
+  /**
+   * Verifies an email OTP and resets the account password.
+   *
+   * @param request email, 6-digit OTP and new password
+   * @return 204 when the password has been updated
+   */
+  @PostMapping("/reset-password")
+  @Operation(summary = "Verify email OTP and set a new password")
+  @ApiResponse(responseCode = "204", description = "Password updated")
+  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
+  @ApiResponse(responseCode = "401", description = "INVALID_CREDENTIALS")
+  @ApiResponse(responseCode = "429", description = "RATE_LIMITED")
+  public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+    passwordResetService.resetPassword(request);
+    return ResponseEntity.noContent().build();
   }
 
   /**

@@ -71,6 +71,8 @@ public class AddressServiceImpl implements AddressService {
             .state(request.state().trim())
             .pincode(request.pincode())
             .addressType(request.addressType())
+            .latitude(request.latitude())
+            .longitude(request.longitude())
             .build();
     address.setDefaultAddress(makeDefault);
     return addressMapper.toResponse(addressRepository.save(address));
@@ -93,6 +95,8 @@ public class AddressServiceImpl implements AddressService {
     address.setState(request.state().trim());
     address.setPincode(request.pincode());
     address.setAddressType(request.addressType());
+    address.setLatitude(request.latitude());
+    address.setLongitude(request.longitude());
     if (request.defaultAddress()) {
       address.setDefaultAddress(true);
     }

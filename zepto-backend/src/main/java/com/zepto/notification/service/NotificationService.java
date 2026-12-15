@@ -1,5 +1,6 @@
 package com.zepto.notification.service;
 
+import com.zepto.auth.event.PasswordResetOtpEvent;
 import com.zepto.order.event.OrderPlacedEvent;
 import com.zepto.order.event.OrderStatusChangedEvent;
 import com.zepto.vendor.event.VendorStatusChangedEvent;
@@ -27,4 +28,11 @@ public interface NotificationService {
    * @param event the change
    */
   void vendorStatusChanged(VendorStatusChangedEvent event);
+
+  /**
+   * Sends a one-time password reset verification code to a user's email.
+   *
+   * @param event the OTP event
+   */
+  void passwordResetOtp(PasswordResetOtpEvent event);
 }

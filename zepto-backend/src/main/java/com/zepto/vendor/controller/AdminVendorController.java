@@ -1,13 +1,13 @@
-package com.zepto.admin.controller;
+package com.zepto.vendor.controller;
 
-import com.zepto.admin.dto.VendorDecisionRequest;
-import com.zepto.admin.service.AdminVendorService;
 import com.zepto.common.web.PageResponse;
 import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
 import com.zepto.security.Roles;
+import com.zepto.vendor.dto.VendorDecisionRequest;
 import com.zepto.vendor.dto.VendorResponse;
 import com.zepto.vendor.entity.VendorStatus;
+import com.zepto.vendor.service.AdminVendorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;

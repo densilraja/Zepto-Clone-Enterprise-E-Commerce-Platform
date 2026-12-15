@@ -1,4 +1,4 @@
-package com.zepto.admin.controller;
+package com.zepto.vendor.controller;
 
 import static com.zepto.support.Principals.as;
 import static org.mockito.ArgumentMatchers.any;
@@ -10,12 +10,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.zepto.admin.service.AdminVendorService;
 import com.zepto.support.ControllerTest;
 import com.zepto.support.Fixtures;
 import com.zepto.support.Principals;
 import com.zepto.user.entity.UserRole;
 import com.zepto.vendor.entity.VendorStatus;
+import com.zepto.vendor.service.AdminVendorService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

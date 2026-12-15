@@ -1,4 +1,4 @@
-package com.zepto.admin.service;
+package com.zepto.vendor.service;
 
 import com.zepto.common.web.PageResponse;
 import com.zepto.vendor.dto.VendorResponse;

@@ -1,5 +1,6 @@
 package com.zepto.notification.listener;
 
+import com.zepto.auth.event.PasswordResetOtpEvent;
 import com.zepto.notification.service.NotificationService;
 import com.zepto.order.event.OrderPlacedEvent;
 import com.zepto.order.event.OrderStatusChangedEvent;
@@ -50,5 +51,16 @@ public class NotificationListener {
   @TransactionalEventListener
   public void on(VendorStatusChangedEvent event) {
     notificationService.vendorStatusChanged(event);
+  }
+
+  /**
+   * Handles a password-reset OTP request.
+   *
+   * @param event the OTP event
+   */
+  @Async
+  @TransactionalEventListener
+  public void on(PasswordResetOtpEvent event) {
+    notificationService.passwordResetOtp(event);
   }
 }

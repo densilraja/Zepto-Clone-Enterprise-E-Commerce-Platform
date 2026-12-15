@@ -24,6 +24,11 @@ const PATHS = {
     'M19 5 5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   home: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
   trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',
+  chevronDown: 'm6 9 6 6 6-6',
+  chevronRight: 'm9 18 6-6-6-6',
+  x: 'M18 6 6 18M6 6l12 12',
+  sparkle: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z',
+  menu: 'M4 6h16M4 12h16M4 18h16',
 } as const;
 
 export type IconName = keyof typeof PATHS;

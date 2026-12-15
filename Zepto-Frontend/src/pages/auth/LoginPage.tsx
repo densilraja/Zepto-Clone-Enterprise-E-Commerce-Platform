@@ -66,6 +66,11 @@ export default function LoginPage() {
           error={errors.password?.message}
           {...register('password')}
         />
+        <div className="login-aux">
+          <Link to="/forgot-password" className="small">
+            Forgot password?
+          </Link>
+        </div>
         <Button type="submit" className="block" busy={login.isPending}>
           Sign in
         </Button>

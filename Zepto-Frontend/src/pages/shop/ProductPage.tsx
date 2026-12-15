@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { shopApi } from '@/api/shop';
 import type { Product } from '@/api/types';
-import { AddToCartButton } from '@/components/AddToCartButton';
 import { Icon } from '@/components/Icon';
-import { ProductImage } from '@/components/ProductImage';
+import { AddToCartButton } from '@/components/product/AddToCartButton';
+import { ProductImage } from '@/components/product/ProductImage';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { discountPercent } from '@/lib/catalog';
 import { formatMoney } from '@/lib/format';
@@ -33,6 +33,7 @@ function Gallery({ product }: { product: Product }) {
         <ProductImage
           src={undefined}
           alt={product.name}
+          productName={product.name}
           categoryId={product.categoryId}
           categoryName={product.categoryName}
           size="large"
@@ -93,7 +94,12 @@ export default function ProductPage() {
             <article className="product-detail">
               <Gallery product={p} />
               <div className="product-info card">
-                {p.brand ? <p className="brand-line">{p.brand}</p> : null}
+                <div className="pdp-top-meta">
+                  {p.brand ? <p className="brand-line">{p.brand}</p> : null}
+                  <span className="eta-chip">
+                    <Icon name="bolt" size={12} /> 10 MINS
+                  </span>
+                </div>
                 <h1>{p.name}</h1>
                 {p.unit ? <p className="unit">{p.unit}</p> : null}
                 <div className="price-block">
@@ -102,7 +108,10 @@ export default function ProductPage() {
                     {off > 0 ? <s>{formatMoney(p.price)}</s> : null}
                     {off > 0 ? <span className="save-pill">{off}% OFF</span> : null}
                   </p>
-                  <p className="muted small">Inclusive of all taxes</p>
+                  <p className="muted small">
+                    Inclusive of all taxes
+                    {off > 0 ? ` · You save ${formatMoney(p.price - p.effectivePrice)}` : ''}
+                  </p>
                 </div>
                 <p className={p.inStock ? 'stock in' : 'stock out'}>
                   {p.inStock ? `${String(p.availableQuantity)} in stock` : 'Out of stock'}
@@ -110,22 +119,56 @@ export default function ProductPage() {
                 <div className="buy-row">
                   <AddToCartButton product={p} />
                 </div>
-                <ul className="perks">
-                  <li>
-                    <Icon name="clock" size={18} />
-                    <span>
-                      <strong>Superfast delivery</strong>
-                      Get it at your doorstep in minutes
-                    </span>
-                  </li>
-                  <li>
-                    <Icon name="shield" size={18} />
-                    <span>
-                      <strong>Quality assured</strong>
-                      Sourced from trusted sellers{p.vendorName ? ` like ${p.vendorName}` : ''}
-                    </span>
-                  </li>
-                </ul>
+                <div className="pdp-section">
+                  <h2 className="pdp-subtitle">Why shop from Zepto?</h2>
+                  <ul className="perks">
+                    <li>
+                      <Icon name="clock" size={18} />
+                      <span>
+                        <strong>Superfast 10-min delivery</strong>
+                        Dispatched from the nearest store to your door in minutes
+                      </span>
+                    </li>
+                    <li>
+                      <Icon name="percent" size={18} />
+                      <span>
+                        <strong>Best prices &amp; offers</strong>
+                        Direct-from-source pricing with instant coupon savings
+                      </span>
+                    </li>
+                    <li>
+                      <Icon name="shield" size={18} />
+                      <span>
+                        <strong>Quality assured</strong>
+                        Sourced from trusted sellers{p.vendorName ? ` like ${p.vendorName}` : ''}
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+                <dl className="pdp-specs">
+                  <div>
+                    <dt>Category</dt>
+                    <dd>{p.categoryName}</dd>
+                  </div>
+                  {p.unit ? (
+                    <div>
+                      <dt>Pack size</dt>
+                      <dd>{p.unit}</dd>
+                    </div>
+                  ) : null}
+                  {p.brand ? (
+                    <div>
+                      <dt>Brand</dt>
+                      <dd>{p.brand}</dd>
+                    </div>
+                  ) : null}
+                  {p.vendorName ? (
+                    <div>
+                      <dt>Sold by</dt>
+                      <dd>{p.vendorName}</dd>
+                    </div>
+                  ) : null}
+                </dl>
                 {p.description ? (
                   <section aria-labelledby="about" className="about">
                     <h2 id="about">About this product</h2>

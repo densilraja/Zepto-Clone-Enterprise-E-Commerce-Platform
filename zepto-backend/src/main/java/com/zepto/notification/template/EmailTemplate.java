@@ -14,7 +14,9 @@ public enum EmailTemplate {
   /** Vendor application rejected. */
   VENDOR_REJECTED("vendor-rejected"),
   /** Vendor suspended. */
-  VENDOR_SUSPENDED("vendor-suspended");
+  VENDOR_SUSPENDED("vendor-suspended"),
+  /** One-time password reset code. */
+  PASSWORD_RESET_OTP("password-reset-otp");
 
   private final String fileName;
 
