@@ -4,8 +4,8 @@ import { useLocation, useNavigate } from 'react-router';
 import { errorMessage } from '@/api/http';
 import { shopApi } from '@/api/shop';
 import type { Cart, Product } from '@/api/types';
+import { Button } from '@/components/ui';
 import { useAuthStore } from '@/store/authStore';
-import { Button } from './ui';
 
 /** Most units of one product a cart line can hold (matches the backend limit). */
 const MAX_PER_LINE = 50;

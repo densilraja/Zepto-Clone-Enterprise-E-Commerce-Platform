@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.zepto.admin.dto.VendorDecisionRequest;
 import com.zepto.category.dto.CategoryRequest;
 import com.zepto.category.entity.Category;
 import com.zepto.coupon.dto.CouponRequest;
@@ -20,6 +19,7 @@ import com.zepto.product.entity.Product;
 import com.zepto.support.IntegrationTest;
 import com.zepto.user.entity.User;
 import com.zepto.user.entity.UserRole;
+import com.zepto.vendor.dto.VendorDecisionRequest;
 import com.zepto.vendor.entity.Vendor;
 import com.zepto.vendor.entity.VendorStatus;
 import java.math.BigDecimal;

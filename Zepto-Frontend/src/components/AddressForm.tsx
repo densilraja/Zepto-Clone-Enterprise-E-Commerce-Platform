@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Address, AddressRequest } from '@/api/types';
 import { applyServerErrors } from '@/lib/forms';
 import { PINCODE, phoneSchema } from '@/lib/validation';
-import { LocationMapPicker } from './LocationMapPicker';
+import { LocationMapPicker } from './map/LocationMapPicker';
 import { Button, ErrorAlert, SelectField, TextField } from './ui';
 
 const schema = z.object({

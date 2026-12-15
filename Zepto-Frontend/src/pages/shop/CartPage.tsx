@@ -5,7 +5,7 @@ import { errorMessage } from '@/api/http';
 import { shopApi } from '@/api/shop';
 import type { Cart } from '@/api/types';
 import { Icon } from '@/components/Icon';
-import { ProductImage } from '@/components/ProductImage';
+import { ProductImage } from '@/components/product/ProductImage';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Button, EmptyState, ErrorAlert, PageHeader } from '@/components/ui';
 import { formatMoney } from '@/lib/format';

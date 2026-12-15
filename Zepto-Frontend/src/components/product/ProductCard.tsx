@@ -2,8 +2,8 @@ import { Link } from 'react-router';
 import type { Product } from '@/api/types';
 import { discountPercent } from '@/lib/catalog';
 import { formatMoney } from '@/lib/format';
+import { Icon } from '@/components/Icon';
 import { AddToCartButton } from './AddToCartButton';
-import { Icon } from './Icon';
 import { ProductImage } from './ProductImage';
 
 /** Product tile for the catalogue grid. */

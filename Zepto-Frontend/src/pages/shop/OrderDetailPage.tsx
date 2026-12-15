@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { ApiError } from '@/api/http';
 import { shopApi } from '@/api/shop';
-import { DeliveryTrackingMap } from '@/components/DeliveryTrackingMap';
+import { DeliveryTrackingMap } from '@/components/map/DeliveryTrackingMap';
 import { OrderDetails } from '@/components/OrderDetails';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Button, ErrorAlert, Notice, PageHeader, StatusBadge } from '@/components/ui';

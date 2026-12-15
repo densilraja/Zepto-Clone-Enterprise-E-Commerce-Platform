@@ -10,8 +10,8 @@ import {
   searchPlaces,
   type GeoAddress,
 } from '@/lib/geo';
-import { Icon } from './Icon';
-import { Button } from './ui';
+import { Icon } from '@/components/Icon';
+import { Button } from '@/components/ui';
 
 const PIN_ICON = L.divIcon({
   className: 'zepto-map-pin-wrap',

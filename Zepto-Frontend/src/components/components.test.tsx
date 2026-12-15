@@ -5,7 +5,7 @@ import App from '@/App';
 import { authApi } from '@/api/auth';
 import { RouteError } from '@/routes/RouteError';
 import { Modal } from './Modal';
-import { ProductImage } from './ProductImage';
+import { ProductImage } from './product/ProductImage';
 import { fireEvent } from '@testing-library/react';
 
 describe('Modal', () => {

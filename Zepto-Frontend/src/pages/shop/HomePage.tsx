@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 import { shopApi } from '@/api/shop';
 import type { Product } from '@/api/types';
 import { Icon } from '@/components/Icon';
-import { ProductCard } from '@/components/ProductCard';
+import { ProductCard } from '@/components/product/ProductCard';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { EmptyState, Pagination } from '@/components/ui';
 import { categoryEmoji, categoryTint, discountPercent } from '@/lib/catalog';
