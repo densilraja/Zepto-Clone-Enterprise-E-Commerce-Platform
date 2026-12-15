@@ -34,26 +34,29 @@ class AddressAndCartIT extends IntegrationTest {
   @Test
   void addressBookKeepsExactlyOneDefault() throws Exception {
     long home =
-        idFrom(create("Home", false).andExpect(jsonPath("$.defaultAddress").value(true)), "/id");
+        idFrom(
+            create("Home", false).andExpect(jsonPath("$.data.defaultAddress").value(true)), "/id");
     long office =
-        idFrom(create("Office", false).andExpect(jsonPath("$.defaultAddress").value(false)), "/id");
+        idFrom(
+            create("Office", false).andExpect(jsonPath("$.data.defaultAddress").value(false)),
+            "/id");
 
     call(put("/api/v1/addresses/" + office + "/default"), customer, null)
-        .andExpect(jsonPath("$.defaultAddress").value(true));
+        .andExpect(jsonPath("$.data.defaultAddress").value(true));
     call(get("/api/v1/addresses/" + home), customer, null)
-        .andExpect(jsonPath("$.defaultAddress").value(false));
+        .andExpect(jsonPath("$.data.defaultAddress").value(false));
     call(put("/api/v1/addresses/" + home), customer, address("Home 2", true))
-        .andExpect(jsonPath("$.fullName").value("Home 2"))
-        .andExpect(jsonPath("$.defaultAddress").value(true));
+        .andExpect(jsonPath("$.data.fullName").value("Home 2"))
+        .andExpect(jsonPath("$.data.defaultAddress").value(true));
     call(get("/api/v1/addresses"), customer, null)
-        .andExpect(jsonPath("$.length()").value(2))
-        .andExpect(jsonPath("$[0].id").value(home));
+        .andExpect(jsonPath("$.data.length()").value(2))
+        .andExpect(jsonPath("$.data[0].id").value(home));
 
-    call(delete("/api/v1/addresses/" + home), customer, null).andExpect(status().isNoContent());
+    call(delete("/api/v1/addresses/" + home), customer, null).andExpect(status().isOk());
     call(get("/api/v1/addresses"), customer, null)
-        .andExpect(jsonPath("$.length()").value(1))
-        .andExpect(jsonPath("$[0].defaultAddress").value(true));
-    call(delete("/api/v1/addresses/" + office), customer, null).andExpect(status().isNoContent());
+        .andExpect(jsonPath("$.data.length()").value(1))
+        .andExpect(jsonPath("$.data[0].defaultAddress").value(true));
+    call(delete("/api/v1/addresses/" + office), customer, null).andExpect(status().isOk());
 
     User other = data.user(UserRole.USER);
     call(get("/api/v1/addresses/" + office), other, null).andExpect(status().isNotFound());
@@ -80,7 +83,7 @@ class AddressAndCartIT extends IntegrationTest {
     data.coupon("BIG", DiscountType.FIXED, "10.00", "1000.00");
     data.coupon("TEN", DiscountType.PERCENTAGE, "10", "80.00");
 
-    call(get("/api/v1/cart"), customer, null).andExpect(jsonPath("$.totalItems").value(0));
+    call(get("/api/v1/cart"), customer, null).andExpect(jsonPath("$.data.totalItems").value(0));
     call(put("/api/v1/cart/items/" + apple.getId()), customer, new CartQuantityRequest(2))
         .andExpect(status().isNotFound());
     call(post("/api/v1/cart/coupon"), customer, new ApplyCouponRequest("TEN"))
@@ -88,36 +91,36 @@ class AddressAndCartIT extends IntegrationTest {
 
     call(post("/api/v1/cart/items"), customer, new CartItemRequest(apple.getId(), 1));
     call(post("/api/v1/cart/items"), customer, new CartItemRequest(apple.getId(), 2))
-        .andExpect(jsonPath("$.items[0].quantity").value(3));
+        .andExpect(jsonPath("$.data.items[0].quantity").value(3));
     call(post("/api/v1/cart/items"), customer, new CartItemRequest(milk.getId(), 2))
-        .andExpect(jsonPath("$.totalItems").value(5))
-        .andExpect(jsonPath("$.subtotal").value(180.00));
+        .andExpect(jsonPath("$.data.totalItems").value(5))
+        .andExpect(jsonPath("$.data.subtotal").value(180.00));
     call(post("/api/v1/cart/items"), customer, new CartItemRequest(milk.getId(), 1))
         .andExpect(jsonPath("$.errorCode").value("INSUFFICIENT_STOCK"));
     call(put("/api/v1/cart/items/" + apple.getId()), customer, new CartQuantityRequest(50))
-        .andExpect(jsonPath("$.subtotal").value(2060.00));
+        .andExpect(jsonPath("$.data.subtotal").value(2060.00));
     call(post("/api/v1/cart/items"), customer, new CartItemRequest(apple.getId(), 1))
         .andExpect(jsonPath("$.errorCode").value("BUSINESS_RULE_VIOLATION"));
     call(put("/api/v1/cart/items/" + apple.getId()), customer, new CartQuantityRequest(1))
-        .andExpect(jsonPath("$.subtotal").value(100.00));
+        .andExpect(jsonPath("$.data.subtotal").value(100.00));
 
     call(post("/api/v1/cart/coupon"), customer, new ApplyCouponRequest("BIG"))
         .andExpect(status().isUnprocessableEntity())
         .andExpect(jsonPath("$.errorCode").value("COUPON_NOT_APPLICABLE"));
     call(post("/api/v1/cart/coupon"), customer, new ApplyCouponRequest("ten"))
-        .andExpect(jsonPath("$.discount").value(10.00))
-        .andExpect(jsonPath("$.total").value(90.00));
+        .andExpect(jsonPath("$.data.discount").value(10.00))
+        .andExpect(jsonPath("$.data.total").value(90.00));
     // Removing items below the minimum keeps the code but explains why it no longer applies.
     call(delete("/api/v1/cart/items/" + apple.getId()), customer, null)
-        .andExpect(jsonPath("$.couponCode").value("TEN"))
-        .andExpect(jsonPath("$.couponMessage").isNotEmpty())
-        .andExpect(jsonPath("$.discount").value(0));
+        .andExpect(jsonPath("$.data.couponCode").value("TEN"))
+        .andExpect(jsonPath("$.data.couponMessage").isNotEmpty())
+        .andExpect(jsonPath("$.data.discount").value(0));
     call(delete("/api/v1/cart/items/" + apple.getId()), customer, null)
         .andExpect(status().isNotFound());
     call(delete("/api/v1/cart/coupon"), customer, null)
-        .andExpect(jsonPath("$.couponCode").doesNotExist());
-    call(delete("/api/v1/cart"), customer, null).andExpect(status().isNoContent());
-    call(get("/api/v1/cart"), customer, null).andExpect(jsonPath("$.items").isEmpty());
+        .andExpect(jsonPath("$.data.couponCode").doesNotExist());
+    call(delete("/api/v1/cart"), customer, null).andExpect(status().isOk());
+    call(get("/api/v1/cart"), customer, null).andExpect(jsonPath("$.data.items").isEmpty());
 
     call(post("/api/v1/cart/items"), customer, new CartItemRequest(999_999L, 1))
         .andExpect(status().isNotFound());

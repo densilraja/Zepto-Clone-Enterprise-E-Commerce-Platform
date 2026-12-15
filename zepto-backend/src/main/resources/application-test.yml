@@ -17,6 +17,9 @@ app:
     enabled: false
   rate-limit:
     enabled: false
+    redis-enabled: false
+  cache:
+    redis-enabled: false
   auth:
     refresh-cookie-secure: false
   storage:
@@ -24,3 +27,6 @@ app:
   notification:
     email-enabled: true
     sms-enabled: true
+  encryption:
+    enabled: false
+    secret: emVwdG8tZGV2LWFlcy0yNTYtZ2NtLWtleS0zMmJ5dGU=

@@ -3,8 +3,6 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/zepto?serverTimezone=UTC}
     username: ${DB_USERNAME:zepto}
-  flyway:
-    locations: classpath:db/migration,classpath:db/dev
   jpa:
     show-sql: false
 
@@ -14,6 +12,9 @@ app:
   security:
     hsts-enabled: false
     api-docs-public: true
+  encryption:
+    enabled: ${PAYLOAD_ENCRYPTION_ENABLED:true}
+    secret: ${PAYLOAD_ENCRYPTION_KEY:emVwdG8tZGV2LWFlcy0yNTYtZ2NtLWtleS0zMmJ5dGU=}
 
 logging:
   level:

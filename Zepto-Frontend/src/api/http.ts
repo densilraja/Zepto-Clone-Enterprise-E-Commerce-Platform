@@ -1,3 +1,12 @@
+import {
+  ENCRYPTED_HEADER,
+  KEY_ID_HEADER,
+  decryptPayloadString,
+  encryptPayload,
+  getEncryptionKeyId,
+  isEncryptedEnvelope,
+  isEncryptionEnabled,
+} from './crypto';
 import type { AuthResponse, FieldErrorDetail, Problem } from './types';
 import { useAuthStore } from '@/store/authStore';
 
@@ -67,6 +76,35 @@ export function apiUrl(path: string): string {
   return new URL(`${API_BASE}${path}`, window.location.origin).toString();
 }
 
+/** Unwraps the backend's `{ success, message, data }` envelope when present. */
+function unwrapApiResponse(raw: unknown): unknown {
+  if (
+    typeof raw === 'object' &&
+    raw !== null &&
+    'success' in raw &&
+    typeof raw.success === 'boolean' &&
+    'message' in raw &&
+    'data' in raw
+  ) {
+    return raw.data === null ? undefined : raw.data;
+  }
+  return raw;
+}
+
+/** Decodes a JSON response body, decrypting AES-256-GCM envelopes when present. */
+async function parseJsonResponse(res: Response): Promise<unknown> {
+  const text = await res.text();
+  if (!text) {
+    return undefined;
+  }
+  const parsed: unknown = JSON.parse(text);
+  const headerMarked = res.headers.get(ENCRYPTED_HEADER)?.toLowerCase() === 'true';
+  if ((headerMarked || isEncryptionEnabled()) && isEncryptedEnvelope(parsed)) {
+    return decryptPayloadString(parsed.payload);
+  }
+  return parsed;
+}
+
 let refreshInFlight: Promise<boolean> | null = null;
 
 /**
@@ -84,7 +122,8 @@ export function refreshSession(): Promise<boolean> {
         useAuthStore.getState().clear();
         return false;
       }
-      useAuthStore.getState().setSession((await res.json()) as AuthResponse);
+      const parsed = await parseJsonResponse(res);
+      useAuthStore.getState().setSession(unwrapApiResponse(parsed) as AuthResponse);
       return true;
     } catch {
       useAuthStore.getState().clear();
@@ -99,8 +138,8 @@ export function refreshSession(): Promise<boolean> {
 /** Reads a problem body, falling back to a generic one when the body is not JSON. */
 async function readProblem(res: Response): Promise<Problem> {
   try {
-    const body = (await res.json()) as Partial<Problem>;
-    return { ...body, status: res.status };
+    const body = (await parseJsonResponse(res)) as Partial<Problem> | undefined;
+    return { ...(body ?? {}), status: res.status };
   } catch {
     return { status: res.status, title: res.statusText || 'Request failed' };
   }
@@ -123,7 +162,13 @@ export async function request<T>(
     payload = body;
   } else if (body !== undefined) {
     finalHeaders['Content-Type'] = 'application/json';
-    payload = JSON.stringify(body);
+    if (isEncryptionEnabled()) {
+      finalHeaders[ENCRYPTED_HEADER] = 'true';
+      finalHeaders[KEY_ID_HEADER] = getEncryptionKeyId();
+      payload = await encryptPayload(body);
+    } else {
+      payload = JSON.stringify(body);
+    }
   }
   const res = await fetch(apiUrl(`${path}${toQueryString(query)}`), {
     method,
@@ -142,8 +187,8 @@ export async function request<T>(
   if (res.status === 204) {
     return undefined as T;
   }
-  const text = await res.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  const parsed = await parseJsonResponse(res);
+  return (parsed !== undefined ? unwrapApiResponse(parsed) : undefined) as T;
 }
 
 /** Shorthand helpers for each HTTP method. */

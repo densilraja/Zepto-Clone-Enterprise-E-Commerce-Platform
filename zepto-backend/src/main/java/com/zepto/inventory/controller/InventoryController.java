@@ -1,5 +1,6 @@
 package com.zepto.inventory.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.common.web.PageResponse;
 import com.zepto.inventory.dto.InventoryResponse;
 import com.zepto.inventory.dto.InventoryUpdateRequest;
@@ -9,13 +10,13 @@ import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,12 +46,15 @@ public class InventoryController {
    */
   @GetMapping
   @Operation(summary = "List inventory")
-  @ApiResponse(responseCode = "200", description = "Page of inventory")
-  public PageResponse<InventoryResponse> list(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Page of inventory")
+  public ResponseEntity<ApiResponse<PageResponse<InventoryResponse>>> list(
       @CurrentUser AuthenticatedUser actor,
       @RequestParam(required = false) InventoryStatus status,
       @ParameterObject @PageableDefault(sort = "id") Pageable pageable) {
-    return inventoryService.list(actor, status, pageable);
+    return ResponseEntity.ok(
+        ApiResponse.ok("Inventory retrieved", inventoryService.list(actor, status, pageable)));
   }
 
   /**
@@ -62,10 +66,16 @@ public class InventoryController {
    */
   @GetMapping("/products/{productId}")
   @Operation(summary = "Get the inventory of a product")
-  @ApiResponse(responseCode = "200", description = "Inventory")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public InventoryResponse get(@CurrentUser AuthenticatedUser actor, @PathVariable Long productId) {
-    return inventoryService.get(actor, productId);
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Inventory")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<InventoryResponse>> get(
+      @CurrentUser AuthenticatedUser actor, @PathVariable Long productId) {
+    return ResponseEntity.ok(
+        ApiResponse.ok("Product inventory retrieved", inventoryService.get(actor, productId)));
   }
 
   /**
@@ -78,14 +88,24 @@ public class InventoryController {
    */
   @PutMapping("/products/{productId}")
   @Operation(summary = "Set the stock of a product")
-  @ApiResponse(responseCode = "200", description = "Updated")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  @ApiResponse(responseCode = "422", description = "BUSINESS_RULE_VIOLATION (below reserved)")
-  public InventoryResponse update(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Updated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "BUSINESS_RULE_VIOLATION (below reserved)")
+  public ResponseEntity<ApiResponse<InventoryResponse>> update(
       @CurrentUser AuthenticatedUser actor,
       @PathVariable Long productId,
       @Valid @RequestBody InventoryUpdateRequest request) {
-    return inventoryService.update(actor, productId, request);
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Product inventory updated", inventoryService.update(actor, productId, request)));
   }
 }

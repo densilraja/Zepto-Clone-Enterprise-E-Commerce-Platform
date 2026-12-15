@@ -197,6 +197,8 @@ export interface Address {
   pincode: string;
   addressType: AddressType;
   defaultAddress: boolean;
+  latitude?: number;
+  longitude?: number;
 }
 
 export type AddressRequest = Omit<Address, 'id'>;
@@ -253,6 +255,8 @@ export interface Order extends OrderSummary {
   recipientName: string;
   deliveryAddress: string;
   contactNumber: string;
+  deliveryLatitude?: number;
+  deliveryLongitude?: number;
   paymentDueAt?: string;
   cancelledAt?: string;
   cancellationReason?: string;

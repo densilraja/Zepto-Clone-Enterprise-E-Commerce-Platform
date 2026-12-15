@@ -1,6 +1,7 @@
 package com.zepto.address.dto;
 
 import com.zepto.address.entity.AddressType;
+import java.math.BigDecimal;
 
 /**
  * A saved address.
@@ -16,6 +17,8 @@ import com.zepto.address.entity.AddressType;
  * @param pincode PIN code
  * @param addressType label
  * @param defaultAddress whether it is the default address
+ * @param latitude optional GPS latitude
+ * @param longitude optional GPS longitude
  */
 public record AddressResponse(
     Long id,
@@ -28,4 +31,6 @@ public record AddressResponse(
     String state,
     String pincode,
     AddressType addressType,
-    boolean defaultAddress) {}
+    boolean defaultAddress,
+    BigDecimal latitude,
+    BigDecimal longitude) {}

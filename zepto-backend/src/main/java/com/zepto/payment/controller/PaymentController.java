@@ -1,5 +1,6 @@
 package com.zepto.payment.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.payment.dto.CreatePaymentRequest;
 import com.zepto.payment.dto.PaymentResponse;
 import com.zepto.payment.dto.VerifyPaymentRequest;
@@ -8,7 +9,6 @@ import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -41,15 +41,23 @@ public class PaymentController {
    */
   @PostMapping
   @Operation(summary = "Start payment of my order")
-  @ApiResponse(responseCode = "201", description = "Payment created (or existing one returned)")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  @ApiResponse(responseCode = "422", description = "BUSINESS_RULE_VIOLATION (order not payable)")
-  @ApiResponse(responseCode = "502", description = "PAYMENT_GATEWAY_ERROR")
-  public ResponseEntity<PaymentResponse> create(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201",
+      description = "Payment created (or existing one returned)")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "BUSINESS_RULE_VIOLATION (order not payable)")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "502",
+      description = "PAYMENT_GATEWAY_ERROR")
+  public ResponseEntity<ApiResponse<PaymentResponse>> create(
       @CurrentUser AuthenticatedUser user, @Valid @RequestBody CreatePaymentRequest request) {
     PaymentResponse payment = paymentService.createPayment(user.id(), request.orderId());
     return ResponseEntity.created(URI.create("/api/v1/payments/orders/" + payment.orderId()))
-        .body(payment);
+        .body(ApiResponse.ok("Payment created successfully", payment));
   }
 
   /**
@@ -61,13 +69,23 @@ public class PaymentController {
    */
   @PostMapping("/verify")
   @Operation(summary = "Verify a Razorpay Checkout payment")
-  @ApiResponse(responseCode = "200", description = "Verified (idempotent)")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  @ApiResponse(responseCode = "422", description = "PAYMENT_VERIFICATION_FAILED")
-  public PaymentResponse verify(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Verified (idempotent)")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "PAYMENT_VERIFICATION_FAILED")
+  public ResponseEntity<ApiResponse<PaymentResponse>> verify(
       @CurrentUser AuthenticatedUser user, @Valid @RequestBody VerifyPaymentRequest request) {
-    return paymentService.verifyPayment(user.id(), request);
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Payment verified successfully", paymentService.verifyPayment(user.id(), request)));
   }
 
   /**
@@ -79,10 +97,16 @@ public class PaymentController {
    */
   @GetMapping("/orders/{orderId}")
   @Operation(summary = "Get the payment of my order")
-  @ApiResponse(responseCode = "200", description = "Payment")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public PaymentResponse getForOrder(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Payment")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<PaymentResponse>> getForOrder(
       @CurrentUser AuthenticatedUser user, @PathVariable Long orderId) {
-    return paymentService.getForOrder(user.id(), orderId);
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Payment fetched successfully", paymentService.getForOrder(user.id(), orderId)));
   }
 }

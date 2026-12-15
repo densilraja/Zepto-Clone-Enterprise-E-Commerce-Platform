@@ -35,15 +35,19 @@ class InventoryControllerTest {
     given(service.get(any(), eq(11L))).willReturn(Fixtures.inventory());
     given(service.update(any(), eq(11L), any())).willReturn(Fixtures.inventory());
     mvc.perform(get("/api/v1/manage/inventory?status=LOW_STOCK").with(as(UserRole.VENDOR)))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(get("/api/v1/manage/inventory/products/11").with(as(UserRole.ADMIN)))
-        .andExpect(jsonPath("$.availableQuantity").value(5));
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.availableQuantity").value(5));
     mvc.perform(
             put("/api/v1/manage/inventory/products/11")
                 .with(as(UserRole.VENDOR))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"totalQuantity\":5,\"lowStockThreshold\":2,\"warehouse\":\"MAIN\"}"))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(
             put("/api/v1/manage/inventory/products/11")
                 .with(as(UserRole.VENDOR))

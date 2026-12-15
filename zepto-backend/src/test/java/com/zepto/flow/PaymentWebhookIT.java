@@ -54,7 +54,7 @@ class PaymentWebhookIT extends IntegrationTest {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    long addressId = json.readTree(address).get("id").asLong();
+    long addressId = json.readTree(address).path("data").get("id").asLong();
     call(post("/api/v1/cart/items"), customer, new CartItemRequest(product.getId(), 2));
     String order =
         call(post("/api/v1/orders"), customer, new PlaceOrderRequest(addressId, null))
@@ -62,7 +62,7 @@ class PaymentWebhookIT extends IntegrationTest {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    orderId = json.readTree(order).get("id").asLong();
+    orderId = json.readTree(order).path("data").get("id").asLong();
     call(post("/api/v1/payments"), customer, new CreatePaymentRequest(orderId))
         .andExpect(status().isCreated());
   }
@@ -70,12 +70,12 @@ class PaymentWebhookIT extends IntegrationTest {
   @Test
   void capturedWebhookMarksTheOrderPaidAndDuplicatesAreIgnored() throws Exception {
     String payload = paymentEvent("payment.captured");
-    webhook(payload, "evt_1").andExpect(status().isOk());
-    webhook(payload, "evt_1").andExpect(status().isOk());
+    webhook(payload, "evt_1").andExpect(status().isAccepted());
+    webhook(payload, "evt_1").andExpect(status().isAccepted());
 
     call(get("/api/v1/payments/orders/" + orderId), customer, null)
-        .andExpect(jsonPath("$.status").value("SUCCESS"))
-        .andExpect(jsonPath("$.method").value("upi"));
+        .andExpect(jsonPath("$.data.status").value("SUCCESS"))
+        .andExpect(jsonPath("$.data.method").value("upi"));
     assertThat(jdbc.queryForObject("select count(*) from payment_webhook_events", Long.class))
         .isEqualTo(1);
     assertThat(orderStatus()).isEqualTo("PAYMENT_SUCCESS");
@@ -83,7 +83,7 @@ class PaymentWebhookIT extends IntegrationTest {
 
   @Test
   void failedWebhookFailsThePaymentAndReleasesStock() throws Exception {
-    webhook(paymentEvent("payment.failed"), null).andExpect(status().isOk());
+    webhook(paymentEvent("payment.failed"), null).andExpect(status().isAccepted());
 
     assertThat(orderStatus()).isEqualTo("PAYMENT_FAILED");
     assertThat(jdbc.queryForObject("select reserved_quantity from inventory", Integer.class))
@@ -104,17 +104,17 @@ class PaymentWebhookIT extends IntegrationTest {
 
   @Test
   void unknownEventsAreStoredAndIgnored() throws Exception {
-    webhook("{\"event\":\"order.paid\",\"payload\":{}}", "evt_x").andExpect(status().isOk());
+    webhook("{\"event\":\"order.paid\",\"payload\":{}}", "evt_x").andExpect(status().isAccepted());
     assertThat(orderStatus()).isEqualTo("PENDING_PAYMENT");
   }
 
   @Test
   void cancellingAPaidOrderRefundsIt() throws Exception {
-    webhook(paymentEvent("payment.captured"), "evt_cap").andExpect(status().isOk());
+    webhook(paymentEvent("payment.captured"), "evt_cap").andExpect(status().isAccepted());
 
     call(post("/api/v1/orders/" + orderId + "/cancel"), customer, null)
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("CANCELLED"));
+        .andExpect(jsonPath("$.data.status").value("CANCELLED"));
     await()
         .atMost(Duration.ofSeconds(10))
         .untilAsserted(
@@ -130,10 +130,10 @@ class PaymentWebhookIT extends IntegrationTest {
             "{\"event\":\"refund.processed\",\"payload\":{\"refund\":{\"entity\":"
                 + "{\"id\":\"rfnd_W1\",\"payment_id\":\"pay_W1\"}}}}",
             "evt_ref")
-        .andExpect(status().isOk());
+        .andExpect(status().isAccepted());
     assertThat(orderStatus()).isEqualTo("REFUNDED");
     call(get("/api/v1/admin/payments?status=REFUNDED"), admin, null)
-        .andExpect(jsonPath("$.totalElements").value(1));
+        .andExpect(jsonPath("$.data.totalElements").value(1));
   }
 
   @Test

@@ -46,7 +46,8 @@ class VendorControllerTest {
                 .content("{\"gstNumber\":\"bad\"}"))
         .andExpect(status().isBadRequest());
     mvc.perform(get("/api/v1/vendors/me").with(as(UserRole.VENDOR)))
-        .andExpect(jsonPath("$.shopName").value("Fresh Mart"));
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.shopName").value("Fresh Mart"));
     mvc.perform(get("/api/v1/vendors/me").with(as(UserRole.USER)))
         .andExpect(status().isForbidden());
   }

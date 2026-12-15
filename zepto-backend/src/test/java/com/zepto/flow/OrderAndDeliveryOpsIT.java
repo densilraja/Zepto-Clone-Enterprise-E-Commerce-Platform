@@ -49,10 +49,11 @@ class OrderAndDeliveryOpsIT extends IntegrationTest {
     User vendorUser = vendor.getUser();
 
     call(get("/api/v1/manage/orders?status=PAYMENT_SUCCESS"), vendorUser, null)
-        .andExpect(jsonPath("$.totalElements").value(1));
-    call(get("/api/v1/manage/orders"), admin, null).andExpect(jsonPath("$.totalElements").value(1));
+        .andExpect(jsonPath("$.data.totalElements").value(1));
+    call(get("/api/v1/manage/orders"), admin, null)
+        .andExpect(jsonPath("$.data.totalElements").value(1));
     call(get("/api/v1/manage/orders"), data.vendor(VendorStatus.APPROVED).getUser(), null)
-        .andExpect(jsonPath("$.totalElements").value(0));
+        .andExpect(jsonPath("$.data.totalElements").value(0));
 
     call(
             put("/api/v1/manage/orders/" + orderId + "/status"),
@@ -68,8 +69,8 @@ class OrderAndDeliveryOpsIT extends IntegrationTest {
             put("/api/v1/manage/orders/" + orderId + "/status"),
             admin,
             new UpdateOrderStatusRequest(OrderStatus.CANCELLED))
-        .andExpect(jsonPath("$.status").value("CANCELLED"))
-        .andExpect(jsonPath("$.cancellationReason").value("Cancelled by staff"));
+        .andExpect(jsonPath("$.data.status").value("CANCELLED"))
+        .andExpect(jsonPath("$.data.cancellationReason").value("Cancelled by staff"));
   }
 
   @Test
@@ -126,9 +127,9 @@ class OrderAndDeliveryOpsIT extends IntegrationTest {
         .andExpect(jsonPath("$.errorCode").value("BUSINESS_RULE_VIOLATION"));
 
     call(get("/api/v1/admin/delivery-partners?available=false"), admin, null)
-        .andExpect(jsonPath("$.totalElements").value(1));
+        .andExpect(jsonPath("$.data.totalElements").value(1));
     call(get("/api/v1/admin/deliveries/orders/" + packed), admin, null)
-        .andExpect(jsonPath("$.status").value("ASSIGNED"));
+        .andExpect(jsonPath("$.data.status").value("ASSIGNED"));
     call(get("/api/v1/admin/deliveries/orders/" + notPacked), admin, null)
         .andExpect(status().isNotFound());
 
@@ -136,7 +137,7 @@ class OrderAndDeliveryOpsIT extends IntegrationTest {
     long deliveryId =
         idFrom(
             call(get("/api/v1/deliveries/me"), partnerUser, null)
-                .andExpect(jsonPath("$.totalElements").value(1)),
+                .andExpect(jsonPath("$.data.totalElements").value(1)),
             "/content/0/id");
     call(
             put("/api/v1/deliveries/me/" + deliveryId + "/status"),
@@ -167,10 +168,10 @@ class OrderAndDeliveryOpsIT extends IntegrationTest {
             new UpdateOrderStatusRequest(OrderStatus.CANCELLED))
         .andExpect(status().isOk());
     call(get("/api/v1/orders/" + packed + "/tracking"), customer, null)
-        .andExpect(jsonPath("$.status").value("CANCELLED"))
-        .andExpect(jsonPath("$.events.length()").value(2));
+        .andExpect(jsonPath("$.data.status").value("CANCELLED"))
+        .andExpect(jsonPath("$.data.events.length()").value(2));
     call(get("/api/v1/admin/delivery-partners?available=true"), admin, null)
-        .andExpect(jsonPath("$.totalElements").value(2));
+        .andExpect(jsonPath("$.data.totalElements").value(2));
   }
 
   @Test

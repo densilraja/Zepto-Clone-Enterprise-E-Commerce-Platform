@@ -49,11 +49,17 @@ class AnalyticsControllersTest {
     mvc.perform(
             get("/api/v1/admin/analytics/overview?from=2026-01-01&to=2026-01-31")
                 .with(as(UserRole.ADMIN)))
-        .andExpect(jsonPath("$.customers").value(3));
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.customers").value(3));
     mvc.perform(get("/api/v1/admin/analytics/sales").with(as(UserRole.ADMIN)))
-        .andExpect(jsonPath("$[0].orders").value(1));
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data[0].orders").value(1));
     mvc.perform(get("/api/v1/admin/analytics/top-products?limit=5").with(as(UserRole.ADMIN)))
-        .andExpect(jsonPath("$[0].name").doesNotExist());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data[0].name").doesNotExist());
     mvc.perform(get("/api/v1/admin/analytics/top-products?limit=500").with(as(UserRole.ADMIN)))
         .andExpect(status().isBadRequest());
     mvc.perform(
@@ -72,11 +78,15 @@ class AnalyticsControllersTest {
     given(service.dailySales(eq(Principals.ID), any())).willReturn(List.of());
     given(service.topProducts(eq(Principals.ID), any(), anyInt())).willReturn(List.of());
     mvc.perform(get("/api/v1/vendors/me/analytics/overview").with(as(UserRole.VENDOR)))
-        .andExpect(jsonPath("$.lowStockProducts").value(1));
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.lowStockProducts").value(1));
     mvc.perform(get("/api/v1/vendors/me/analytics/sales?from=2026-01-01").with(as(UserRole.VENDOR)))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(get("/api/v1/vendors/me/analytics/top-products").with(as(UserRole.VENDOR)))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(get("/api/v1/vendors/me/analytics/overview").with(as(UserRole.ADMIN)))
         .andExpect(status().isForbidden());
   }

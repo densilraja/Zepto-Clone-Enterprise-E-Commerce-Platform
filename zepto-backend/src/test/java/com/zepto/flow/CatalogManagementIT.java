@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.zepto.admin.dto.VendorDecisionRequest;
 import com.zepto.category.dto.CategoryRequest;
 import com.zepto.category.entity.Category;
 import com.zepto.coupon.dto.CouponRequest;
@@ -20,6 +19,7 @@ import com.zepto.product.entity.Product;
 import com.zepto.support.IntegrationTest;
 import com.zepto.user.entity.User;
 import com.zepto.user.entity.UserRole;
+import com.zepto.vendor.dto.VendorDecisionRequest;
 import com.zepto.vendor.entity.Vendor;
 import com.zepto.vendor.entity.VendorStatus;
 import java.math.BigDecimal;
@@ -67,17 +67,17 @@ class CatalogManagementIT extends IntegrationTest {
             put("/api/v1/admin/categories/" + id),
             admin,
             new CategoryRequest("Bakery & Cakes", null, "/img/b.jpg", false))
-        .andExpect(jsonPath("$.name").value("Bakery & Cakes"))
-        .andExpect(jsonPath("$.active").value(false));
+        .andExpect(jsonPath("$.data.name").value("Bakery & Cakes"))
+        .andExpect(jsonPath("$.data.active").value(false));
     call(get("/api/v1/categories/" + id), null, null).andExpect(status().isNotFound());
-    call(get("/api/v1/categories"), null, null).andExpect(jsonPath("$.length()").value(1));
+    call(get("/api/v1/categories"), null, null).andExpect(jsonPath("$.data.length()").value(1));
     call(get("/api/v1/admin/categories"), admin, null)
-        .andExpect(jsonPath("$.totalElements").value(2));
+        .andExpect(jsonPath("$.data.totalElements").value(2));
 
     data.product(category, null, "10.00", 1);
     call(delete("/api/v1/admin/categories/" + category.getId()), admin, null)
         .andExpect(status().isUnprocessableEntity());
-    call(delete("/api/v1/admin/categories/" + id), admin, null).andExpect(status().isNoContent());
+    call(delete("/api/v1/admin/categories/" + id), admin, null).andExpect(status().isOk());
   }
 
   @Test
@@ -97,8 +97,8 @@ class CatalogManagementIT extends IntegrationTest {
         idFrom(
             call(post("/api/v1/manage/products"), vendorUser, request)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.effectivePrice").value(179.00))
-                .andExpect(jsonPath("$.inStock").value(false)),
+                .andExpect(jsonPath("$.data.effectivePrice").value(179.00))
+                .andExpect(jsonPath("$.data.inStock").value(false)),
             "/id");
     call(post("/api/v1/manage/products"), vendorUser, request).andExpect(status().isConflict());
 
@@ -120,10 +120,10 @@ class CatalogManagementIT extends IntegrationTest {
             vendorUser,
             new InventoryUpdateRequest(25, 5, "BLR-1"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("IN_STOCK"))
-        .andExpect(jsonPath("$.availableQuantity").value(25));
+        .andExpect(jsonPath("$.data.status").value("IN_STOCK"))
+        .andExpect(jsonPath("$.data.availableQuantity").value(25));
     call(get("/api/v1/manage/inventory?status=IN_STOCK"), vendorUser, null)
-        .andExpect(jsonPath("$.totalElements").value(1));
+        .andExpect(jsonPath("$.data.totalElements").value(1));
 
     long imageId =
         idFrom(
@@ -132,7 +132,7 @@ class CatalogManagementIT extends IntegrationTest {
                         .file(new MockMultipartFile("file", "a.png", "image/png", PNG))
                         .header("Authorization", data.bearer(vendorUser)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.sortOrder").value(0)),
+                .andExpect(jsonPath("$.data.sortOrder").value(0)),
             "/id");
     mvc.perform(
             multipart("/api/v1/manage/products/" + productId + "/images")
@@ -144,12 +144,12 @@ class CatalogManagementIT extends IntegrationTest {
         .andExpect(jsonPath("$.errorCode").value("INVALID_FILE"));
 
     call(get("/api/v1/products/" + productId), null, null)
-        .andExpect(jsonPath("$.images.length()").value(1))
-        .andExpect(jsonPath("$.availableQuantity").value(25));
+        .andExpect(jsonPath("$.data.images.length()").value(1))
+        .andExpect(jsonPath("$.data.availableQuantity").value(25));
     call(get("/api/v1/products?q=basmati&minPrice=100&maxPrice=200&inStock=true"), null, null)
-        .andExpect(jsonPath("$.totalElements").value(1));
+        .andExpect(jsonPath("$.data.totalElements").value(1));
     call(get("/api/v1/products?categoryId=" + category.getId() + "&maxPrice=50"), null, null)
-        .andExpect(jsonPath("$.totalElements").value(0));
+        .andExpect(jsonPath("$.data.totalElements").value(0));
 
     ProductRequest update =
         new ProductRequest(
@@ -162,10 +162,10 @@ class CatalogManagementIT extends IntegrationTest {
             category.getId(),
             true);
     call(put("/api/v1/manage/products/" + productId), vendorUser, update)
-        .andExpect(jsonPath("$.name").value("Basmati Rice Premium"))
-        .andExpect(jsonPath("$.discountPrice").doesNotExist());
+        .andExpect(jsonPath("$.data.name").value("Basmati Rice Premium"))
+        .andExpect(jsonPath("$.data.discountPrice").doesNotExist());
     call(get("/api/v1/manage/products"), vendorUser, null)
-        .andExpect(jsonPath("$.totalElements").value(1));
+        .andExpect(jsonPath("$.data.totalElements").value(1));
 
     // Another vendor can neither see nor change this product.
     User otherVendor = data.vendor(VendorStatus.APPROVED).getUser();
@@ -178,9 +178,9 @@ class CatalogManagementIT extends IntegrationTest {
         .andExpect(status().isNotFound());
 
     call(delete("/api/v1/manage/products/" + productId + "/images/" + imageId), vendorUser, null)
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk());
     call(delete("/api/v1/manage/products/" + productId), vendorUser, null)
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk());
     call(get("/api/v1/products/" + productId), null, null).andExpect(status().isNotFound());
   }
 
@@ -188,13 +188,13 @@ class CatalogManagementIT extends IntegrationTest {
   void adminDecidesOnVendors() throws Exception {
     Vendor pending = data.vendor(VendorStatus.PENDING);
     call(get("/api/v1/admin/vendors?status=PENDING"), admin, null)
-        .andExpect(jsonPath("$.totalElements").value(1));
+        .andExpect(jsonPath("$.data.totalElements").value(1));
     call(
             post("/api/v1/admin/vendors/" + pending.getId() + "/reject"),
             admin,
             new VendorDecisionRequest("GST number does not match"))
-        .andExpect(jsonPath("$.status").value("REJECTED"))
-        .andExpect(jsonPath("$.rejectionReason").value("GST number does not match"));
+        .andExpect(jsonPath("$.data.status").value("REJECTED"))
+        .andExpect(jsonPath("$.data.rejectionReason").value("GST number does not match"));
     call(
             post("/api/v1/admin/vendors/" + pending.getId() + "/suspend"),
             admin,
@@ -207,13 +207,12 @@ class CatalogManagementIT extends IntegrationTest {
             post("/api/v1/admin/vendors/" + vendor.getId() + "/suspend"),
             admin,
             new VendorDecisionRequest("Complaints"))
-        .andExpect(jsonPath("$.status").value("SUSPENDED"));
+        .andExpect(jsonPath("$.data.status").value("SUSPENDED"));
     call(get("/api/v1/products/" + product.getId()), null, null).andExpect(status().isNotFound());
     call(get("/api/v1/admin/vendors/" + vendor.getId()), admin, null)
-        .andExpect(jsonPath("$.shopName").value(vendor.getShopName()));
+        .andExpect(jsonPath("$.data.shopName").value(vendor.getShopName()));
 
-    call(delete("/api/v1/admin/vendors/" + vendor.getId()), admin, null)
-        .andExpect(status().isNoContent());
+    call(delete("/api/v1/admin/vendors/" + vendor.getId()), admin, null).andExpect(status().isOk());
     assertThat(
             jdbc.queryForObject(
                 "select enabled from users where id = ?", Boolean.class, vendor.getUser().getId()))
@@ -239,7 +238,7 @@ class CatalogManagementIT extends IntegrationTest {
         idFrom(
             call(post("/api/v1/admin/coupons"), admin, request)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.code").value("MONSOON15")),
+                .andExpect(jsonPath("$.data.code").value("MONSOON15")),
             "/id");
     call(post("/api/v1/admin/coupons"), admin, request).andExpect(status().isConflict());
     CouponRequest tooMuch =
@@ -258,12 +257,13 @@ class CatalogManagementIT extends IntegrationTest {
 
     User customer = data.user(UserRole.USER);
     call(get("/api/v1/coupons"), customer, null)
-        .andExpect(jsonPath("$.length()").value(1))
-        .andExpect(jsonPath("$[0].code").value("MONSOON15"));
+        .andExpect(jsonPath("$.data.length()").value(1))
+        .andExpect(jsonPath("$.data[0].code").value("MONSOON15"));
     call(get("/api/v1/admin/coupons/" + id), admin, null)
-        .andExpect(jsonPath("$.perUserLimit").value(2));
-    call(get("/api/v1/admin/coupons"), admin, null).andExpect(jsonPath("$.totalElements").value(1));
-    call(delete("/api/v1/admin/coupons/" + id), admin, null).andExpect(status().isNoContent());
-    call(get("/api/v1/coupons"), customer, null).andExpect(jsonPath("$.length()").value(0));
+        .andExpect(jsonPath("$.data.perUserLimit").value(2));
+    call(get("/api/v1/admin/coupons"), admin, null)
+        .andExpect(jsonPath("$.data.totalElements").value(1));
+    call(delete("/api/v1/admin/coupons/" + id), admin, null).andExpect(status().isOk());
+    call(get("/api/v1/coupons"), customer, null).andExpect(jsonPath("$.data.length()").value(0));
   }
 }

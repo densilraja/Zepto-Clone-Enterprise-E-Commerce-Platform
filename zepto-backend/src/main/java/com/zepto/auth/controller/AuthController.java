@@ -1,14 +1,17 @@
 package com.zepto.auth.controller;
 
 import com.zepto.auth.dto.AuthResponse;
+import com.zepto.auth.dto.ForgotPasswordRequest;
 import com.zepto.auth.dto.LoginRequest;
 import com.zepto.auth.dto.RegisterRequest;
+import com.zepto.auth.dto.ResetPasswordRequest;
 import com.zepto.auth.service.AuthResult;
 import com.zepto.auth.service.AuthService;
+import com.zepto.auth.service.PasswordResetService;
+import com.zepto.common.web.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -35,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
   private final AuthService authService;
+  private final PasswordResetService passwordResetService;
   private final RefreshCookieFactory cookies;
 
   /**
@@ -45,15 +49,24 @@ public class AuthController {
    */
   @PostMapping("/register")
   @Operation(summary = "Register a customer account")
-  @ApiResponse(responseCode = "201", description = "Registered and logged in")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "409", description = "RESOURCE_ALREADY_EXISTS")
-  @ApiResponse(responseCode = "429", description = "RATE_LIMITED")
-  public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201",
+      description = "Registered and logged in")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409",
+      description = "RESOURCE_ALREADY_EXISTS")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "429",
+      description = "RATE_LIMITED")
+  public ResponseEntity<ApiResponse<AuthResponse>> register(
+      @Valid @RequestBody RegisterRequest request) {
     AuthResult result = authService.register(request);
     return ResponseEntity.created(URI.create("/api/v1/users/me"))
         .header(HttpHeaders.SET_COOKIE, cookies.create(result.refreshToken()).toString())
-        .body(result.response());
+        .body(ApiResponse.ok("Account registered successfully", result.response()));
   }
 
   /**
@@ -64,14 +77,26 @@ public class AuthController {
    */
   @PostMapping("/login")
   @Operation(summary = "Log in with email and password")
-  @ApiResponse(responseCode = "200", description = "Logged in")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "401", description = "INVALID_CREDENTIALS")
-  @ApiResponse(responseCode = "403", description = "ACCOUNT_DISABLED or VENDOR_NOT_APPROVED")
-  @ApiResponse(responseCode = "423", description = "ACCOUNT_LOCKED")
-  @ApiResponse(responseCode = "429", description = "RATE_LIMITED")
-  public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-    return withCookie(HttpStatus.OK, authService.login(request));
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Logged in")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401",
+      description = "INVALID_CREDENTIALS")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403",
+      description = "ACCOUNT_DISABLED or VENDOR_NOT_APPROVED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "423",
+      description = "ACCOUNT_LOCKED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "429",
+      description = "RATE_LIMITED")
+  public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
+    return withCookie(HttpStatus.OK, "Logged in successfully", authService.login(request));
   }
 
   /**
@@ -82,43 +107,102 @@ public class AuthController {
    */
   @PostMapping("/refresh")
   @Operation(summary = "Get a new access token using the refresh cookie")
-  @ApiResponse(responseCode = "200", description = "Tokens rotated")
-  @ApiResponse(responseCode = "401", description = "INVALID_REFRESH_TOKEN")
-  public ResponseEntity<AuthResponse> refresh(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Tokens rotated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401",
+      description = "INVALID_REFRESH_TOKEN")
+  public ResponseEntity<ApiResponse<AuthResponse>> refresh(
       @Parameter(in = ParameterIn.COOKIE, name = "zepto_refresh", hidden = true)
           @CookieValue(name = "${app.auth.refresh-cookie-name}", required = false)
           String refreshToken) {
-    return withCookie(HttpStatus.OK, authService.refresh(refreshToken));
+    return withCookie(
+        HttpStatus.OK, "Token refreshed successfully", authService.refresh(refreshToken));
   }
 
   /**
    * Revokes the refresh token and clears the cookie.
    *
    * @param refreshToken value of the refresh cookie
-   * @return 204
+   * @return 200 confirmation and cleared refresh cookie
    */
   @PostMapping("/logout")
   @Operation(summary = "Log out and revoke the refresh token")
-  @ApiResponse(responseCode = "204", description = "Logged out")
-  public ResponseEntity<Void> logout(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Logged out")
+  public ResponseEntity<ApiResponse<Void>> logout(
       @CookieValue(name = "${app.auth.refresh-cookie-name}", required = false)
           String refreshToken) {
     authService.logout(refreshToken);
-    return ResponseEntity.noContent()
+    return ResponseEntity.ok()
         .header(HttpHeaders.SET_COOKIE, cookies.clear().toString())
-        .build();
+        .body(ApiResponse.ok("Logged out successfully"));
+  }
+
+  /**
+   * Requests a 6-digit password-reset verification code by email.
+   *
+   * @param request email address
+   * @return 200 confirmation regardless of whether the email is registered
+   */
+  @PostMapping("/forgot-password")
+  @Operation(summary = "Request an email OTP to reset a forgotten password")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "OTP dispatched if account exists")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "429",
+      description = "RATE_LIMITED")
+  public ResponseEntity<ApiResponse<Void>> forgotPassword(
+      @Valid @RequestBody ForgotPasswordRequest request) {
+    passwordResetService.requestOtp(request.email());
+    return ResponseEntity.ok(
+        ApiResponse.ok("If the email is registered, a verification code has been sent"));
+  }
+
+  /**
+   * Verifies an email OTP and resets the account password.
+   *
+   * @param request email, 6-digit OTP and new password
+   * @return 200 confirmation when the password has been updated
+   */
+  @PostMapping("/reset-password")
+  @Operation(summary = "Verify email OTP and set a new password")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Password updated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401",
+      description = "INVALID_CREDENTIALS")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "429",
+      description = "RATE_LIMITED")
+  public ResponseEntity<ApiResponse<Void>> resetPassword(
+      @Valid @RequestBody ResetPasswordRequest request) {
+    passwordResetService.resetPassword(request);
+    return ResponseEntity.ok(ApiResponse.ok("Password reset successfully"));
   }
 
   /**
    * Builds a response that sets the refresh cookie.
    *
    * @param status HTTP status
+   * @param message response message
    * @param result authentication result
    * @return the response
    */
-  private ResponseEntity<AuthResponse> withCookie(HttpStatus status, AuthResult result) {
+  private ResponseEntity<ApiResponse<AuthResponse>> withCookie(
+      HttpStatus status, String message, AuthResult result) {
     return ResponseEntity.status(status)
         .header(HttpHeaders.SET_COOKIE, cookies.create(result.refreshToken()).toString())
-        .body(result.response());
+        .body(ApiResponse.ok(message, result.response()));
   }
 }

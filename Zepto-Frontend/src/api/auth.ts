@@ -19,4 +19,7 @@ export const authApi = {
     http.put<User>('/users/me', body),
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
     http.put<undefined>('/users/me/password', body),
+  forgotPassword: (email: string) => http.post<undefined>('/auth/forgot-password', { email }),
+  resetPassword: (body: { email: string; otp: string; newPassword: string }) =>
+    http.post<undefined>('/auth/reset-password', body),
 };

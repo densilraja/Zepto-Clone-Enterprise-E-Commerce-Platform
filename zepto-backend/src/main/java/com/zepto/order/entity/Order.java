@@ -78,6 +78,12 @@ public class Order extends BaseEntity {
   @Column(name = "contact_number", nullable = false, length = 15)
   private String contactNumber;
 
+  @Column(name = "delivery_latitude", precision = 10, scale = 7)
+  private BigDecimal deliveryLatitude;
+
+  @Column(name = "delivery_longitude", precision = 10, scale = 7)
+  private BigDecimal deliveryLongitude;
+
   /** Unpaid orders are expired after this instant. */
   @Column(name = "payment_due_at")
   private Instant paymentDueAt;
@@ -100,21 +106,28 @@ public class Order extends BaseEntity {
    * @param recipientName recipient name
    * @param deliveryAddress formatted address
    * @param contactNumber recipient phone
+   * @param deliveryLatitude optional GPS latitude snapshot
+   * @param deliveryLongitude optional GPS longitude snapshot
    * @param paymentDueAt payment deadline
    */
   @Builder
+  @SuppressWarnings("checkstyle:ParameterNumber")
   public Order(
       String orderNumber,
       User user,
       String recipientName,
       String deliveryAddress,
       String contactNumber,
+      BigDecimal deliveryLatitude,
+      BigDecimal deliveryLongitude,
       Instant paymentDueAt) {
     this.orderNumber = orderNumber;
     this.user = user;
     this.recipientName = recipientName;
     this.deliveryAddress = deliveryAddress;
     this.contactNumber = contactNumber;
+    this.deliveryLatitude = deliveryLatitude;
+    this.deliveryLongitude = deliveryLongitude;
     this.paymentDueAt = paymentDueAt;
     this.status = OrderStatus.PENDING_PAYMENT;
     this.subtotal = BigDecimal.ZERO;

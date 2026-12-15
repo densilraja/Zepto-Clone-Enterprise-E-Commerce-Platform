@@ -17,6 +17,7 @@ import com.zepto.payment.dto.VerifyPaymentRequest;
 import com.zepto.payment.entity.Payment;
 import com.zepto.payment.entity.PaymentStatus;
 import com.zepto.payment.entity.PaymentWebhookEvent;
+import com.zepto.payment.event.PaymentSucceededEvent;
 import com.zepto.payment.gateway.PaymentGateway;
 import com.zepto.payment.mapper.PaymentMapper;
 import com.zepto.payment.repository.PaymentRepository;
@@ -28,6 +29,7 @@ import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +58,7 @@ public class PaymentServiceImpl implements PaymentService {
   private final ObjectMapper objectMapper;
   private final TransactionTemplate transactionTemplate;
   private final MeterRegistry meterRegistry;
+  private final ApplicationEventPublisher events;
   private final Clock clock;
 
   /** {@inheritDoc} */
@@ -249,10 +252,22 @@ public class PaymentServiceImpl implements PaymentService {
    * @param method payment method or {@code null}
    */
   private void succeed(Payment payment, String paymentId, String signature, String method) {
-    payment.markSucceeded(paymentId, signature, method, clock.instant());
+    java.time.Instant paidAt = clock.instant();
+    payment.markSucceeded(paymentId, signature, method, paidAt);
     orderService.markPaid(payment.getOrder().getId());
     meterRegistry.counter(PAYMENTS_SUCCEEDED).increment();
-    log.info("Payment verified for order {}", payment.getOrder().getOrderNumber());
+    Order order = payment.getOrder();
+    events.publishEvent(
+        new PaymentSucceededEvent(
+            payment.getId(),
+            order.getId(),
+            order.getOrderNumber(),
+            order.getUser().getEmail(),
+            payment.getAmount(),
+            paymentId,
+            method,
+            paidAt));
+    log.info("Payment verified for order {}", order.getOrderNumber());
   }
 
   /**

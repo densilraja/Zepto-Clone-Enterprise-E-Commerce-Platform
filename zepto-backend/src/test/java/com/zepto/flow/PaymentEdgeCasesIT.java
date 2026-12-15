@@ -42,7 +42,7 @@ class PaymentEdgeCasesIT extends IntegrationTest {
     call(post("/api/v1/payments"), customer, new CreatePaymentRequest(orderId))
         .andExpect(status().isCreated());
     call(post("/api/v1/payments"), customer, new CreatePaymentRequest(orderId))
-        .andExpect(jsonPath("$.razorpayOrderId").value("order_E1"));
+        .andExpect(jsonPath("$.data.razorpayOrderId").value("order_E1"));
     assertThat(jdbc.queryForObject("select count(*) from payments", Long.class)).isEqualTo(1);
   }
 
@@ -78,7 +78,7 @@ class PaymentEdgeCasesIT extends IntegrationTest {
             post("/api/v1/payments/verify"),
             customer,
             new VerifyPaymentRequest("order_E1", "pay_1", SIG))
-        .andExpect(jsonPath("$.status").value("SUCCESS"));
+        .andExpect(jsonPath("$.data.status").value("SUCCESS"));
     call(
             post("/api/v1/payments/verify"),
             customer,
@@ -126,7 +126,7 @@ class PaymentEdgeCasesIT extends IntegrationTest {
                   .header("X-Razorpay-Signature", "ok")
                   .contentType(MediaType.APPLICATION_JSON)
                   .content(event))
-          .andExpect(status().isOk());
+          .andExpect(status().isAccepted());
     }
     assertThat(jdbc.queryForObject("select count(*) from payment_webhook_events", Long.class))
         .isEqualTo(1);

@@ -56,7 +56,8 @@ class OrderControllersTest {
         .andExpect(status().isBadRequest());
     mvc.perform(get("/api/v1/orders").with(as(UserRole.USER))).andExpect(status().isOk());
     mvc.perform(get("/api/v1/orders/9").with(as(UserRole.USER)))
-        .andExpect(jsonPath("$.orderNumber").value("ZPT-1"));
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.orderNumber").value("ZPT-1"));
     mvc.perform(
             post("/api/v1/orders/9/cancel")
                 .with(as(UserRole.USER))

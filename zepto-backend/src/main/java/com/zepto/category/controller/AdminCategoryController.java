@@ -3,10 +3,10 @@ package com.zepto.category.controller;
 import com.zepto.category.dto.CategoryRequest;
 import com.zepto.category.dto.CategoryResponse;
 import com.zepto.category.service.CategoryService;
+import com.zepto.common.web.ApiResponse;
 import com.zepto.common.web.PageResponse;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -43,10 +43,13 @@ public class AdminCategoryController {
    */
   @GetMapping
   @Operation(summary = "List all categories")
-  @ApiResponse(responseCode = "200", description = "Page of categories")
-  public PageResponse<CategoryResponse> list(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Page of categories")
+  public ResponseEntity<ApiResponse<PageResponse<CategoryResponse>>> list(
       @ParameterObject @PageableDefault(sort = "name") Pageable pageable) {
-    return categoryService.listAll(pageable);
+    return ResponseEntity.ok(
+        ApiResponse.ok("Categories retrieved", categoryService.listAll(pageable)));
   }
 
   /**
@@ -57,12 +60,20 @@ public class AdminCategoryController {
    */
   @PostMapping
   @Operation(summary = "Create a category")
-  @ApiResponse(responseCode = "201", description = "Created")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "409", description = "RESOURCE_ALREADY_EXISTS")
-  public ResponseEntity<CategoryResponse> create(@Valid @RequestBody CategoryRequest request) {
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201",
+      description = "Created")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409",
+      description = "RESOURCE_ALREADY_EXISTS")
+  public ResponseEntity<ApiResponse<CategoryResponse>> create(
+      @Valid @RequestBody CategoryRequest request) {
     CategoryResponse created = categoryService.create(request);
-    return ResponseEntity.created(URI.create("/api/v1/categories/" + created.id())).body(created);
+    return ResponseEntity.created(URI.create("/api/v1/categories/" + created.id()))
+        .body(ApiResponse.ok("Category created", created));
   }
 
   /**
@@ -74,27 +85,40 @@ public class AdminCategoryController {
    */
   @PutMapping("/{categoryId}")
   @Operation(summary = "Update a category")
-  @ApiResponse(responseCode = "200", description = "Updated")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  @ApiResponse(responseCode = "409", description = "RESOURCE_ALREADY_EXISTS")
-  public CategoryResponse update(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Updated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409",
+      description = "RESOURCE_ALREADY_EXISTS")
+  public ResponseEntity<ApiResponse<CategoryResponse>> update(
       @PathVariable Long categoryId, @Valid @RequestBody CategoryRequest request) {
-    return categoryService.update(categoryId, request);
+    return ResponseEntity.ok(
+        ApiResponse.ok("Category updated", categoryService.update(categoryId, request)));
   }
 
   /**
    * Soft-deletes a category.
    *
    * @param categoryId category id
-   * @return 204
+   * @return 200 confirmation
    */
   @DeleteMapping("/{categoryId}")
   @Operation(summary = "Delete a category (soft delete)")
-  @ApiResponse(responseCode = "204", description = "Deleted")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  @ApiResponse(responseCode = "422", description = "BUSINESS_RULE_VIOLATION (has products)")
-  public ResponseEntity<Void> delete(@PathVariable Long categoryId) {
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Deleted")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "BUSINESS_RULE_VIOLATION (has products)")
+  public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long categoryId) {
     categoryService.delete(categoryId);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok(ApiResponse.ok("Category deleted"));
   }
 }

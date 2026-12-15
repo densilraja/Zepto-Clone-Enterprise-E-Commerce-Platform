@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.zepto.auth.service.AuthProperties;
 import com.zepto.auth.service.AuthResult;
 import com.zepto.auth.service.AuthService;
+import com.zepto.auth.service.PasswordResetService;
 import com.zepto.common.exception.InvalidTokenException;
 import com.zepto.support.ControllerTest;
 import com.zepto.support.Fixtures;
@@ -35,6 +36,7 @@ class AuthControllerTest {
 
   @Autowired private MockMvc mvc;
   @MockitoBean private AuthService service;
+  @MockitoBean private PasswordResetService passwordResetService;
 
   @Test
   void registerAndLoginSetTheRefreshCookie() throws Exception {
@@ -47,13 +49,16 @@ class AuthControllerTest {
         .andExpect(status().isCreated())
         .andExpect(cookie().value("zepto_refresh", "refresh-1"))
         .andExpect(cookie().httpOnly("zepto_refresh", true))
-        .andExpect(jsonPath("$.accessToken").value("access.jwt"));
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.accessToken").value("access.jwt"));
     mvc.perform(
             post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"a@example.com\",\"password\":\"x\"}"))
         .andExpect(status().isOk())
-        .andExpect(cookie().path("zepto_refresh", "/api/v1/auth"));
+        .andExpect(cookie().path("zepto_refresh", "/api/v1/auth"))
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.accessToken").value("access.jwt"));
   }
 
   @Test
@@ -61,16 +66,42 @@ class AuthControllerTest {
     given(service.refresh("old")).willReturn(new AuthResult(Fixtures.auth(), "new"));
     mvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie("zepto_refresh", "old")))
         .andExpect(status().isOk())
-        .andExpect(cookie().value("zepto_refresh", "new"));
+        .andExpect(cookie().value("zepto_refresh", "new"))
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.accessToken").value("access.jwt"));
     given(service.refresh(null)).willThrow(new InvalidTokenException("Refresh token is missing"));
     mvc.perform(post("/api/v1/auth/refresh"))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.errorCode").value("INVALID_REFRESH_TOKEN"));
     mvc.perform(post("/api/v1/auth/logout").cookie(new Cookie("zepto_refresh", "old")))
-        .andExpect(status().isNoContent())
-        .andExpect(cookie().maxAge("zepto_refresh", 0));
+        .andExpect(status().isOk())
+        .andExpect(cookie().maxAge("zepto_refresh", 0))
+        .andExpect(jsonPath("$.success").value(true));
     verify(service).logout("old");
-    mvc.perform(post("/api/v1/auth/logout")).andExpect(status().isNoContent());
+    mvc.perform(post("/api/v1/auth/logout"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
+  }
+
+  @Test
+  void forgotAndResetPasswordAcceptValidRequests() throws Exception {
+    mvc.perform(
+            post("/api/v1/auth/forgot-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"a@example.com\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
+    verify(passwordResetService).requestOtp("a@example.com");
+
+    mvc.perform(
+            post("/api/v1/auth/reset-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"email\":\"a@example.com\",\"otp\":\"123456\","
+                        + "\"newPassword\":\"NewSecret@123\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
+    verify(passwordResetService).resetPassword(any());
   }
 
   @Test

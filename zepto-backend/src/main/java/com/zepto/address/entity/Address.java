@@ -10,6 +10,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -67,6 +68,12 @@ public class Address extends BaseEntity {
   @Column(name = "active", nullable = false)
   private boolean active;
 
+  @Column(name = "latitude", precision = 10, scale = 7)
+  private BigDecimal latitude;
+
+  @Column(name = "longitude", precision = 10, scale = 7)
+  private BigDecimal longitude;
+
   /**
    * Creates an active address.
    *
@@ -80,6 +87,8 @@ public class Address extends BaseEntity {
    * @param state state
    * @param pincode PIN code
    * @param addressType label
+   * @param latitude optional GPS latitude
+   * @param longitude optional GPS longitude
    */
   @Builder
   @SuppressWarnings("checkstyle:ParameterNumber")
@@ -93,7 +102,9 @@ public class Address extends BaseEntity {
       String city,
       String state,
       String pincode,
-      AddressType addressType) {
+      AddressType addressType,
+      BigDecimal latitude,
+      BigDecimal longitude) {
     this.user = user;
     this.fullName = fullName;
     this.phoneNumber = phoneNumber;
@@ -104,6 +115,8 @@ public class Address extends BaseEntity {
     this.state = state;
     this.pincode = pincode;
     this.addressType = addressType;
+    this.latitude = latitude;
+    this.longitude = longitude;
     this.active = true;
   }
 

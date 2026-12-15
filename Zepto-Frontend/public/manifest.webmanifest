@@ -1,0 +1,17 @@
+{
+  "name": "Zepto — Groceries in Minutes",
+  "short_name": "Zepto",
+  "description": "Quick-commerce groceries delivered in minutes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3b0764",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

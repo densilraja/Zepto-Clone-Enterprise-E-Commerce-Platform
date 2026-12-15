@@ -19,6 +19,8 @@ import java.util.List;
  * @param recipientName recipient
  * @param deliveryAddress formatted address
  * @param contactNumber recipient phone
+ * @param deliveryLatitude optional GPS latitude snapshot
+ * @param deliveryLongitude optional GPS longitude snapshot
  * @param paymentDueAt payment deadline for unpaid orders
  * @param placedAt placement time
  * @param cancelledAt cancellation time
@@ -37,6 +39,8 @@ public record OrderResponse(
     String recipientName,
     String deliveryAddress,
     String contactNumber,
+    BigDecimal deliveryLatitude,
+    BigDecimal deliveryLongitude,
     Instant paymentDueAt,
     Instant placedAt,
     Instant cancelledAt,
@@ -57,6 +61,8 @@ public record OrderResponse(
    * @param recipientName recipient
    * @param deliveryAddress formatted address
    * @param contactNumber recipient phone
+   * @param deliveryLatitude optional GPS latitude snapshot
+   * @param deliveryLongitude optional GPS longitude snapshot
    * @param paymentDueAt payment deadline for unpaid orders
    * @param placedAt placement time
    * @param cancelledAt cancellation time

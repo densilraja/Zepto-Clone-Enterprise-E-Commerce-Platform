@@ -36,8 +36,14 @@ class CategoryControllersTest {
   void publicReads() throws Exception {
     given(service.listVisible()).willReturn(List.of(Fixtures.category()));
     given(service.getVisible(4L)).willReturn(Fixtures.category());
-    mvc.perform(get("/api/v1/categories")).andExpect(jsonPath("$[0].name").value("Fruits"));
-    mvc.perform(get("/api/v1/categories/4")).andExpect(status().isOk());
+    mvc.perform(get("/api/v1/categories"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data[0].name").value("Fruits"));
+    mvc.perform(get("/api/v1/categories/4"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.name").value("Fruits"));
   }
 
   @Test
@@ -47,21 +53,26 @@ class CategoryControllersTest {
     given(service.update(eq(4L), any())).willReturn(Fixtures.category());
 
     mvc.perform(get("/api/v1/admin/categories").with(as(UserRole.ADMIN)))
-        .andExpect(jsonPath("$.totalElements").value(1));
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.totalElements").value(1));
     mvc.perform(
             post("/api/v1/admin/categories")
                 .with(as(UserRole.ADMIN))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(JSON))
-        .andExpect(status().isCreated());
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(
             put("/api/v1/admin/categories/4")
                 .with(as(UserRole.ADMIN))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(JSON))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(delete("/api/v1/admin/categories/4").with(as(UserRole.ADMIN)))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     verify(service).delete(4L);
 
     mvc.perform(

@@ -4,10 +4,15 @@ import com.zepto.common.logging.MaskingUtils;
 import com.zepto.notification.NotificationProperties;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
+import java.nio.charset.StandardCharsets;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.MailException;
+import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Recover;
 import org.springframework.retry.annotation.Retryable;
@@ -56,8 +61,34 @@ public class SmtpEmailSender implements EmailSender {
     log.info("Email '{}' sent to {}", subject, MaskingUtils.maskEmail(to));
   }
 
+  /** {@inheritDoc} */
+  @Override
+  @Retryable(
+      retryFor = MailException.class,
+      maxAttempts = 3,
+      backoff = @Backoff(delay = 500, multiplier = 2))
+  public void sendHtml(String to, String subject, String textBody, String htmlBody) {
+    if (!properties.emailEnabled()) {
+      log.debug("Email disabled; skipped '{}' to {}", subject, MaskingUtils.maskEmail(to));
+      return;
+    }
+    MimeMessage mimeMessage = mailSender.createMimeMessage();
+    try {
+      MimeMessageHelper helper =
+          new MimeMessageHelper(mimeMessage, true, StandardCharsets.UTF_8.name());
+      helper.setFrom(properties.fromAddress());
+      helper.setTo(to);
+      helper.setSubject(subject);
+      helper.setText(textBody, htmlBody);
+    } catch (MessagingException ex) {
+      throw new MailPreparationException("Failed to build multipart email", ex);
+    }
+    mailSender.send(mimeMessage);
+    log.info("HTML email '{}' sent to {}", subject, MaskingUtils.maskEmail(to));
+  }
+
   /**
-   * Called when every attempt failed: logs and counts the failure.
+   * Called when every plain-text send attempt failed: logs and counts the failure.
    *
    * @param ex the last failure
    * @param to recipient address
@@ -69,6 +100,26 @@ public class SmtpEmailSender implements EmailSender {
     failures.increment();
     log.error(
         "Email '{}' to {} failed after retries: {}",
+        subject,
+        MaskingUtils.maskEmail(to),
+        ex.getMessage());
+  }
+
+  /**
+   * Called when every HTML send attempt failed: logs and counts the failure.
+   *
+   * @param ex the last failure
+   * @param to recipient address
+   * @param subject subject line
+   * @param textBody plain-text fallback body
+   * @param htmlBody HTML body
+   */
+  @Recover
+  public void recoverHtml(
+      MailException ex, String to, String subject, String textBody, String htmlBody) {
+    failures.increment();
+    log.error(
+        "HTML email '{}' to {} failed after retries: {}",
         subject,
         MaskingUtils.maskEmail(to),
         ex.getMessage());

@@ -5,6 +5,7 @@ import com.zepto.analytics.dto.DailySales;
 import com.zepto.analytics.dto.DateRange;
 import com.zepto.analytics.dto.TopProduct;
 import com.zepto.analytics.service.AnalyticsService;
+import com.zepto.common.web.ApiResponse;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -16,6 +17,7 @@ import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,7 +46,7 @@ public class AdminAnalyticsController {
    */
   @GetMapping("/overview")
   @Operation(summary = "Revenue, orders, customers, pending vendors and stock alerts")
-  public AdminOverview overview(
+  public ResponseEntity<ApiResponse<AdminOverview>> overview(
       @Parameter(description = "First day (UTC), yyyy-MM-dd")
           @RequestParam(required = false)
           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -53,7 +55,10 @@ public class AdminAnalyticsController {
           @RequestParam(required = false)
           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate to) {
-    return analyticsService.adminOverview(DateRange.of(from, to, clock));
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Admin analytics overview retrieved",
+            analyticsService.adminOverview(DateRange.of(from, to, clock))));
   }
 
   /**
@@ -65,10 +70,13 @@ public class AdminAnalyticsController {
    */
   @GetMapping("/sales")
   @Operation(summary = "Revenue per day")
-  public List<DailySales> sales(
+  public ResponseEntity<ApiResponse<List<DailySales>>> sales(
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-    return analyticsService.dailySales(null, DateRange.of(from, to, clock));
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Daily sales retrieved",
+            analyticsService.dailySales(null, DateRange.of(from, to, clock))));
   }
 
   /**
@@ -81,10 +89,13 @@ public class AdminAnalyticsController {
    */
   @GetMapping("/top-products")
   @Operation(summary = "Best-selling products by units")
-  public List<TopProduct> topProducts(
+  public ResponseEntity<ApiResponse<List<TopProduct>>> topProducts(
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
       @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
-    return analyticsService.topProducts(null, DateRange.of(from, to, clock), limit);
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Top products retrieved",
+            analyticsService.topProducts(null, DateRange.of(from, to, clock), limit)));
   }
 }

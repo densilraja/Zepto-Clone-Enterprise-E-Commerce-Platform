@@ -5,7 +5,7 @@ import { errorMessage } from '@/api/http';
 import { shopApi } from '@/api/shop';
 import type { Cart } from '@/api/types';
 import { Icon } from '@/components/Icon';
-import { ProductImage } from '@/components/ProductImage';
+import { ProductImage } from '@/components/product/ProductImage';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Button, EmptyState, ErrorAlert, PageHeader } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
@@ -63,6 +63,13 @@ export default function CartPage() {
           ) : (
             <div className="cart-layout">
               <section className="card cart-panel" aria-labelledby="items-title">
+                <div className="free-delivery-strip">
+                  <Icon name="check" size={16} />
+                  <span>
+                    <strong>Free delivery unlocked!</strong> Your order ships in 10 minutes at ₹0
+                    delivery fee.
+                  </span>
+                </div>
                 <div className="panel-head">
                   <span className="panel-icon" aria-hidden="true">
                     <Icon name="clock" size={18} />
@@ -78,6 +85,7 @@ export default function CartPage() {
                       <ProductImage
                         src={item.imageUrl}
                         alt=""
+                        productName={item.productName}
                         categoryId={item.productId}
                         categoryName={item.productName}
                         size="thumb"
@@ -231,6 +239,8 @@ export default function CartPage() {
                     <dd>{formatMoney(data.subtotal)}</dd>
                     <dt>Discount</dt>
                     <dd className="saving">−{formatMoney(data.discount)}</dd>
+                    <dt>Handling fee</dt>
+                    <dd className="saving">Free</dd>
                     <dt>Delivery fee</dt>
                     <dd className="saving">Free</dd>
                     <dt className="grand">Total</dt>

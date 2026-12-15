@@ -1,5 +1,6 @@
 package com.zepto.notification.service.impl;
 
+import com.zepto.auth.event.PasswordResetOtpEvent;
 import com.zepto.notification.NotificationProperties;
 import com.zepto.notification.channel.EmailSender;
 import com.zepto.notification.channel.SmsSender;
@@ -10,7 +11,10 @@ import com.zepto.notification.template.RenderedEmail;
 import com.zepto.order.entity.OrderStatus;
 import com.zepto.order.event.OrderPlacedEvent;
 import com.zepto.order.event.OrderStatusChangedEvent;
+import com.zepto.payment.event.PaymentSucceededEvent;
 import com.zepto.vendor.event.VendorStatusChangedEvent;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -79,8 +83,46 @@ public class NotificationServiceImpl implements NotificationService {
     }
   }
 
+  /** {@inheritDoc} */
+  @Override
+  public void passwordResetOtp(PasswordResetOtpEvent event) {
+    send(
+        event.email(),
+        EmailTemplate.PASSWORD_RESET_OTP,
+        Map.of(
+            "firstName", event.firstName(),
+            "otp", event.otp(),
+            "validMinutes", Integer.toString(event.validMinutes()),
+            "supportAddress", properties.supportAddress()));
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  public void paymentSucceeded(PaymentSucceededEvent event) {
+    String method =
+        event.paymentMethod() == null || event.paymentMethod().isBlank()
+            ? "Online Payment"
+            : event.paymentMethod();
+    String paidAt =
+        event.paidAt() == null
+            ? "Just now"
+            : DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm 'UTC'")
+                .withZone(ZoneOffset.UTC)
+                .format(event.paidAt());
+    send(
+        event.email(),
+        EmailTemplate.PAYMENT_SUCCESSFUL,
+        Map.of(
+            "orderNumber", event.orderNumber(),
+            "amount", event.amount().toPlainString(),
+            "paymentId", event.razorpayPaymentId(),
+            "paymentMethod", method,
+            "paidAt", paidAt,
+            "supportAddress", properties.supportAddress()));
+  }
+
   /**
-   * Renders and sends one email.
+   * Renders and sends one multipart (HTML + plain-text fallback) email.
    *
    * @param to recipient
    * @param template template
@@ -88,7 +130,7 @@ public class NotificationServiceImpl implements NotificationService {
    */
   private void send(String to, EmailTemplate template, Map<String, String> values) {
     RenderedEmail email = renderer.render(template, values);
-    emailSender.send(to, email.subject(), email.body());
+    emailSender.sendHtml(to, email.subject(), email.body(), email.htmlBody());
   }
 
   /**

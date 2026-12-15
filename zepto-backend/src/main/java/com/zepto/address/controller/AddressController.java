@@ -3,11 +3,11 @@ package com.zepto.address.controller;
 import com.zepto.address.dto.AddressRequest;
 import com.zepto.address.dto.AddressResponse;
 import com.zepto.address.service.AddressService;
+import com.zepto.common.web.ApiResponse;
 import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -42,9 +42,12 @@ public class AddressController {
    */
   @GetMapping
   @Operation(summary = "List my addresses")
-  @ApiResponse(responseCode = "200", description = "Addresses")
-  public List<AddressResponse> list(@CurrentUser AuthenticatedUser user) {
-    return addressService.list(user.id());
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Addresses")
+  public ResponseEntity<ApiResponse<List<AddressResponse>>> list(
+      @CurrentUser AuthenticatedUser user) {
+    return ResponseEntity.ok(ApiResponse.ok("Addresses retrieved", addressService.list(user.id())));
   }
 
   /**
@@ -56,10 +59,16 @@ public class AddressController {
    */
   @GetMapping("/{addressId}")
   @Operation(summary = "Get one of my addresses")
-  @ApiResponse(responseCode = "200", description = "Address")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND (or another user's)")
-  public AddressResponse get(@CurrentUser AuthenticatedUser user, @PathVariable Long addressId) {
-    return addressService.get(user.id(), addressId);
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Address")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND (or another user's)")
+  public ResponseEntity<ApiResponse<AddressResponse>> get(
+      @CurrentUser AuthenticatedUser user, @PathVariable Long addressId) {
+    return ResponseEntity.ok(
+        ApiResponse.ok("Address retrieved", addressService.get(user.id(), addressId)));
   }
 
   /**
@@ -71,13 +80,20 @@ public class AddressController {
    */
   @PostMapping
   @Operation(summary = "Add an address")
-  @ApiResponse(responseCode = "201", description = "Created")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "422", description = "BUSINESS_RULE_VIOLATION (too many)")
-  public ResponseEntity<AddressResponse> create(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201",
+      description = "Created")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "BUSINESS_RULE_VIOLATION (too many)")
+  public ResponseEntity<ApiResponse<AddressResponse>> create(
       @CurrentUser AuthenticatedUser user, @Valid @RequestBody AddressRequest request) {
     AddressResponse created = addressService.create(user.id(), request);
-    return ResponseEntity.created(URI.create("/api/v1/addresses/" + created.id())).body(created);
+    return ResponseEntity.created(URI.create("/api/v1/addresses/" + created.id()))
+        .body(ApiResponse.ok("Address created", created));
   }
 
   /**
@@ -90,13 +106,18 @@ public class AddressController {
    */
   @PutMapping("/{addressId}")
   @Operation(summary = "Update an address")
-  @ApiResponse(responseCode = "200", description = "Updated")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND (or another user's)")
-  public AddressResponse update(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Updated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND (or another user's)")
+  public ResponseEntity<ApiResponse<AddressResponse>> update(
       @CurrentUser AuthenticatedUser user,
       @PathVariable Long addressId,
       @Valid @RequestBody AddressRequest request) {
-    return addressService.update(user.id(), addressId, request);
+    return ResponseEntity.ok(
+        ApiResponse.ok("Address updated", addressService.update(user.id(), addressId, request)));
   }
 
   /**
@@ -108,11 +129,17 @@ public class AddressController {
    */
   @PutMapping("/{addressId}/default")
   @Operation(summary = "Make an address my default")
-  @ApiResponse(responseCode = "200", description = "Updated")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public AddressResponse makeDefault(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Updated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<AddressResponse>> makeDefault(
       @CurrentUser AuthenticatedUser user, @PathVariable Long addressId) {
-    return addressService.makeDefault(user.id(), addressId);
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Default address updated", addressService.makeDefault(user.id(), addressId)));
   }
 
   /**
@@ -120,15 +147,19 @@ public class AddressController {
    *
    * @param user current user
    * @param addressId address id
-   * @return 204
+   * @return 200 confirmation
    */
   @DeleteMapping("/{addressId}")
   @Operation(summary = "Delete an address")
-  @ApiResponse(responseCode = "204", description = "Deleted")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public ResponseEntity<Void> delete(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Deleted")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<Void>> delete(
       @CurrentUser AuthenticatedUser user, @PathVariable Long addressId) {
     addressService.delete(user.id(), addressId);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok(ApiResponse.ok("Address deleted"));
   }
 }

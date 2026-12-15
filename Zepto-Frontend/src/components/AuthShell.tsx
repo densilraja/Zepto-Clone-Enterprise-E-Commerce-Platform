@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 
 const POINTS = [
   { icon: 'clock', text: 'Delivery in as little as 10 minutes' },
-  { icon: 'percent', text: 'Daily deals on 5,000+ products' },
+  { icon: 'percent', text: 'Daily deals and instant coupon savings' },
   { icon: 'shield', text: 'Secure checkout with Razorpay' },
 ] as const;
 

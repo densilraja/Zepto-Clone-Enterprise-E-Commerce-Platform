@@ -386,6 +386,8 @@ public class OrderServiceImpl implements OrderService {
         .recipientName(address.getFullName())
         .deliveryAddress(address.toSingleLine())
         .contactNumber(address.getPhoneNumber())
+        .deliveryLatitude(address.getLatitude())
+        .deliveryLongitude(address.getLongitude())
         .paymentDueAt(now.plus(orderProperties.paymentTimeout()))
         .build();
   }
