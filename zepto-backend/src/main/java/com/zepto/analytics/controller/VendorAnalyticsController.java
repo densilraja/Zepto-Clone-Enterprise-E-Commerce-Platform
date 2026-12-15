@@ -5,6 +5,7 @@ import com.zepto.analytics.dto.DateRange;
 import com.zepto.analytics.dto.TopProduct;
 import com.zepto.analytics.dto.VendorOverview;
 import com.zepto.analytics.service.AnalyticsService;
+import com.zepto.common.web.ApiResponse;
 import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
 import com.zepto.security.Roles;
@@ -17,6 +18,7 @@ import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,11 +48,14 @@ public class VendorAnalyticsController {
    */
   @GetMapping("/overview")
   @Operation(summary = "My revenue, orders and stock alerts")
-  public VendorOverview overview(
+  public ResponseEntity<ApiResponse<VendorOverview>> overview(
       @CurrentUser AuthenticatedUser user,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-    return analyticsService.vendorOverview(user.id(), DateRange.of(from, to, clock));
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Vendor analytics overview retrieved",
+            analyticsService.vendorOverview(user.id(), DateRange.of(from, to, clock))));
   }
 
   /**
@@ -63,11 +68,14 @@ public class VendorAnalyticsController {
    */
   @GetMapping("/sales")
   @Operation(summary = "My revenue per day")
-  public List<DailySales> sales(
+  public ResponseEntity<ApiResponse<List<DailySales>>> sales(
       @CurrentUser AuthenticatedUser user,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-    return analyticsService.dailySales(user.id(), DateRange.of(from, to, clock));
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Vendor daily sales retrieved",
+            analyticsService.dailySales(user.id(), DateRange.of(from, to, clock))));
   }
 
   /**
@@ -81,11 +89,14 @@ public class VendorAnalyticsController {
    */
   @GetMapping("/top-products")
   @Operation(summary = "My best-selling products")
-  public List<TopProduct> topProducts(
+  public ResponseEntity<ApiResponse<List<TopProduct>>> topProducts(
       @CurrentUser AuthenticatedUser user,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
       @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
-    return analyticsService.topProducts(user.id(), DateRange.of(from, to, clock), limit);
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Vendor top products retrieved",
+            analyticsService.topProducts(user.id(), DateRange.of(from, to, clock), limit)));
   }
 }

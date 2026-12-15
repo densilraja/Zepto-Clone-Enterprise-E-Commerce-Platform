@@ -42,28 +42,39 @@ class CartControllerTest {
     given(service.removeCoupon(Principals.ID)).willReturn(cart);
 
     mvc.perform(get("/api/v1/cart").with(as(UserRole.USER)))
-        .andExpect(jsonPath("$.totalItems").value(0));
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.totalItems").value(0));
     mvc.perform(
             post("/api/v1/cart/items")
                 .with(as(UserRole.USER))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"productId\":5,\"quantity\":1}"))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(
             put("/api/v1/cart/items/5")
                 .with(as(UserRole.USER))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"quantity\":2}"))
-        .andExpect(status().isOk());
-    mvc.perform(delete("/api/v1/cart/items/5").with(as(UserRole.USER))).andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
+    mvc.perform(delete("/api/v1/cart/items/5").with(as(UserRole.USER)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(
             post("/api/v1/cart/coupon")
                 .with(as(UserRole.USER))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"code\":\"SAVE10\"}"))
-        .andExpect(status().isOk());
-    mvc.perform(delete("/api/v1/cart/coupon").with(as(UserRole.USER))).andExpect(status().isOk());
-    mvc.perform(delete("/api/v1/cart").with(as(UserRole.USER))).andExpect(status().isNoContent());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
+    mvc.perform(delete("/api/v1/cart/coupon").with(as(UserRole.USER)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
+    mvc.perform(delete("/api/v1/cart").with(as(UserRole.USER)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     verify(service).clear(Principals.ID);
   }
 

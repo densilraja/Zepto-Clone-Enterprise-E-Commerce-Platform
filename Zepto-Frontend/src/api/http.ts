@@ -67,6 +67,21 @@ export function apiUrl(path: string): string {
   return new URL(`${API_BASE}${path}`, window.location.origin).toString();
 }
 
+/** Unwraps the backend's `{ success, message, data }` envelope when present. */
+function unwrapApiResponse(raw: unknown): unknown {
+  if (
+    typeof raw === 'object' &&
+    raw !== null &&
+    'success' in raw &&
+    typeof raw.success === 'boolean' &&
+    'message' in raw &&
+    'data' in raw
+  ) {
+    return raw.data === null ? undefined : raw.data;
+  }
+  return raw;
+}
+
 let refreshInFlight: Promise<boolean> | null = null;
 
 /**
@@ -84,7 +99,7 @@ export function refreshSession(): Promise<boolean> {
         useAuthStore.getState().clear();
         return false;
       }
-      useAuthStore.getState().setSession((await res.json()) as AuthResponse);
+      useAuthStore.getState().setSession(unwrapApiResponse(await res.json()) as AuthResponse);
       return true;
     } catch {
       useAuthStore.getState().clear();
@@ -143,7 +158,7 @@ export async function request<T>(
     return undefined as T;
   }
   const text = await res.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  return (text ? unwrapApiResponse(JSON.parse(text)) : undefined) as T;
 }
 
 /** Shorthand helpers for each HTTP method. */

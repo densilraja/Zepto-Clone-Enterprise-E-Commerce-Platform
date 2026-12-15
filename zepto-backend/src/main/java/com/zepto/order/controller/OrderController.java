@@ -1,6 +1,7 @@
 package com.zepto.order.controller;
 
 import com.zepto.common.idempotency.IdempotencyService;
+import com.zepto.common.web.ApiResponse;
 import com.zepto.common.web.PageResponse;
 import com.zepto.order.dto.CancelOrderRequest;
 import com.zepto.order.dto.OrderResponse;
@@ -12,7 +13,6 @@ import com.zepto.security.CurrentUser;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
@@ -54,16 +54,22 @@ public class OrderController {
    */
   @PostMapping
   @Operation(summary = "Place an order from my cart")
-  @ApiResponse(responseCode = "201", description = "Order placed, pending payment")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND (address)")
-  @ApiResponse(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201",
+      description = "Order placed, pending payment")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND (address)")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "409",
       description = "IDEMPOTENCY_KEY_REUSED or CONCURRENT_MODIFICATION")
-  @ApiResponse(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "422",
       description = "CART_EMPTY, INSUFFICIENT_STOCK, PRODUCT_UNAVAILABLE or COUPON_NOT_APPLICABLE")
-  public ResponseEntity<OrderResponse> place(
+  public ResponseEntity<ApiResponse<OrderResponse>> place(
       @CurrentUser AuthenticatedUser user,
       @Parameter(description = "Client-generated key, for example a UUID")
           @RequestHeader(name = IdempotencyService.HEADER, required = false)
@@ -71,7 +77,8 @@ public class OrderController {
           String idempotencyKey,
       @Valid @RequestBody PlaceOrderRequest request) {
     OrderResponse order = orderService.placeOrder(user.id(), request, idempotencyKey);
-    return ResponseEntity.created(URI.create("/api/v1/orders/" + order.id())).body(order);
+    return ResponseEntity.created(URI.create("/api/v1/orders/" + order.id()))
+        .body(ApiResponse.ok("Order placed successfully", order));
   }
 
   /**
@@ -83,12 +90,15 @@ public class OrderController {
    */
   @GetMapping
   @Operation(summary = "List my orders")
-  @ApiResponse(responseCode = "200", description = "Page of orders")
-  public PageResponse<OrderSummaryResponse> list(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Page of orders")
+  public ResponseEntity<ApiResponse<PageResponse<OrderSummaryResponse>>> list(
       @CurrentUser AuthenticatedUser user,
       @ParameterObject @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC)
           Pageable pageable) {
-    return orderService.listMine(user.id(), pageable);
+    return ResponseEntity.ok(
+        ApiResponse.ok("Orders fetched successfully", orderService.listMine(user.id(), pageable)));
   }
 
   /**
@@ -100,10 +110,14 @@ public class OrderController {
    */
   @GetMapping("/{orderId}")
   @Operation(summary = "Get one of my orders")
-  @ApiResponse(responseCode = "200", description = "Order")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND (or another user's)")
-  public OrderResponse get(@CurrentUser AuthenticatedUser user, @PathVariable Long orderId) {
-    return orderService.getMine(user.id(), orderId);
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Order")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND (or another user's)")
+  public ResponseEntity<ApiResponse<OrderResponse>> get(
+      @CurrentUser AuthenticatedUser user, @PathVariable Long orderId) {
+    return ResponseEntity.ok(
+        ApiResponse.ok("Order fetched successfully", orderService.getMine(user.id(), orderId)));
   }
 
   /**
@@ -116,13 +130,21 @@ public class OrderController {
    */
   @PostMapping("/{orderId}/cancel")
   @Operation(summary = "Cancel one of my orders")
-  @ApiResponse(responseCode = "200", description = "Cancelled")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  @ApiResponse(responseCode = "422", description = "INVALID_STATE_TRANSITION")
-  public OrderResponse cancel(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Cancelled")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "INVALID_STATE_TRANSITION")
+  public ResponseEntity<ApiResponse<OrderResponse>> cancel(
       @CurrentUser AuthenticatedUser user,
       @PathVariable Long orderId,
       @Valid @RequestBody(required = false) CancelOrderRequest request) {
-    return orderService.cancelMine(user.id(), orderId, request == null ? null : request.reason());
+    OrderResponse cancelled =
+        orderService.cancelMine(user.id(), orderId, request == null ? null : request.reason());
+    return ResponseEntity.ok(ApiResponse.ok("Order cancelled successfully", cancelled));
   }
 }

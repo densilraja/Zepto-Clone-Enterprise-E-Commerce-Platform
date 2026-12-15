@@ -38,10 +38,10 @@ class AuthFlowIT extends IntegrationTest {
         call(post("/api/v1/auth/register"), null, register)
             .andExpect(status().isCreated())
             .andExpect(header().string("Location", "/api/v1/users/me"))
-            .andExpect(jsonPath("$.tokenType").value("Bearer"))
-            .andExpect(jsonPath("$.expiresIn").value(900))
-            .andExpect(jsonPath("$.user.email").value("asha@example.com"))
-            .andExpect(jsonPath("$.user.role").value("USER"))
+            .andExpect(jsonPath("$.data.tokenType").value("Bearer"))
+            .andExpect(jsonPath("$.data.expiresIn").value(900))
+            .andExpect(jsonPath("$.data.user.email").value("asha@example.com"))
+            .andExpect(jsonPath("$.data.user.role").value("USER"))
             .andExpect(cookie().httpOnly(COOKIE, true))
             .andReturn();
     assertThat(registered.getResponse().getHeader("Set-Cookie")).contains("SameSite=Strict");
@@ -59,7 +59,7 @@ class AuthFlowIT extends IntegrationTest {
     MvcResult refreshed =
         mvc.perform(post("/api/v1/auth/refresh").cookie(first))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.accessToken").isNotEmpty())
+            .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
             .andReturn();
     Cookie second = refreshed.getResponse().getCookie(COOKIE);
     assertThat(second.getValue()).isNotEqualTo(first.getValue());
@@ -75,7 +75,7 @@ class AuthFlowIT extends IntegrationTest {
             .andReturn();
     Cookie third = again.getResponse().getCookie(COOKIE);
     mvc.perform(post("/api/v1/auth/logout").cookie(third))
-        .andExpect(status().isNoContent())
+        .andExpect(status().isOk())
         .andExpect(cookie().maxAge(COOKIE, 0));
     mvc.perform(post("/api/v1/auth/refresh").cookie(third)).andExpect(status().isUnauthorized());
     mvc.perform(post("/api/v1/auth/refresh")).andExpect(status().isUnauthorized());
@@ -126,10 +126,10 @@ class AuthFlowIT extends IntegrationTest {
     User user = data.user(UserRole.USER);
     call(get("/api/v1/users/me"), user, null)
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.email").value(user.getEmail()));
+        .andExpect(jsonPath("$.data.email").value(user.getEmail()));
     call(put("/api/v1/users/me"), user, new UpdateProfileRequest("New", "Name", "9811112222"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.firstName").value("New"));
+        .andExpect(jsonPath("$.data.firstName").value("New"));
 
     call(
             put("/api/v1/users/me/password"),
@@ -140,7 +140,7 @@ class AuthFlowIT extends IntegrationTest {
             put("/api/v1/users/me/password"),
             user,
             new ChangePasswordRequest(TestDataFactory.PASSWORD, "Better@5678"))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk());
     call(post("/api/v1/auth/login"), null, new LoginRequest(user.getEmail(), "Better@5678"))
         .andExpect(status().isOk());
   }
@@ -150,14 +150,14 @@ class AuthFlowIT extends IntegrationTest {
     User admin = data.user(UserRole.ADMIN);
     User user = data.user(UserRole.USER);
     call(get("/api/v1/admin/users?role=USER"), admin, null)
-        .andExpect(jsonPath("$.totalElements").value(1));
+        .andExpect(jsonPath("$.data.totalElements").value(1));
     call(get("/api/v1/admin/users/" + user.getId()), admin, null)
-        .andExpect(jsonPath("$.id").value(user.getId()));
+        .andExpect(jsonPath("$.data.id").value(user.getId()));
     call(
             put("/api/v1/admin/users/" + user.getId() + "/status"),
             admin,
             new UserStatusRequest(false))
-        .andExpect(jsonPath("$.enabled").value(false));
+        .andExpect(jsonPath("$.data.enabled").value(false));
     call(
             post("/api/v1/auth/login"),
             null,
@@ -189,7 +189,7 @@ class AuthFlowIT extends IntegrationTest {
         idFrom(
             call(post("/api/v1/vendors/register"), null, request)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.status").value("PENDING")),
+                .andExpect(jsonPath("$.data.status").value("PENDING")),
             "/id");
     call(post("/api/v1/vendors/register"), null, request).andExpect(status().isConflict());
 
@@ -200,7 +200,7 @@ class AuthFlowIT extends IntegrationTest {
 
     call(post("/api/v1/admin/vendors/" + vendorId + "/approve"), admin, null)
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("APPROVED"));
+        .andExpect(jsonPath("$.data.status").value("APPROVED"));
     String token =
         json.readTree(
                 call(post("/api/v1/auth/login"), null, login)
@@ -208,10 +208,11 @@ class AuthFlowIT extends IntegrationTest {
                     .andReturn()
                     .getResponse()
                     .getContentAsString())
+            .path("data")
             .get("accessToken")
             .asText();
     mvc.perform(get("/api/v1/vendors/me").header("Authorization", "Bearer " + token))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.shopName").value("Fresh Mart"));
+        .andExpect(jsonPath("$.data.shopName").value("Fresh Mart"));
   }
 }

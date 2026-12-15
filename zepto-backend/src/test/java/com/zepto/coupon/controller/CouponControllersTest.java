@@ -39,7 +39,9 @@ class CouponControllersTest {
   void customersListAvailableCoupons() throws Exception {
     given(service.listAvailable()).willReturn(List.of(Fixtures.coupon()));
     mvc.perform(get("/api/v1/coupons").with(as(UserRole.USER)))
-        .andExpect(jsonPath("$[0].code").value("SAVE10"));
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data[0].code").value("SAVE10"));
   }
 
   @Test
@@ -49,23 +51,30 @@ class CouponControllersTest {
     given(service.create(any())).willReturn(Fixtures.coupon());
     given(service.update(eq(5L), any())).willReturn(Fixtures.coupon());
 
-    mvc.perform(get("/api/v1/admin/coupons").with(as(UserRole.ADMIN))).andExpect(status().isOk());
-    mvc.perform(get("/api/v1/admin/coupons/5").with(as(UserRole.ADMIN))).andExpect(status().isOk());
+    mvc.perform(get("/api/v1/admin/coupons").with(as(UserRole.ADMIN)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
+    mvc.perform(get("/api/v1/admin/coupons/5").with(as(UserRole.ADMIN)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(
             post("/api/v1/admin/coupons")
                 .with(as(UserRole.ADMIN))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(JSON))
         .andExpect(status().isCreated())
-        .andExpect(header().string("Location", "/api/v1/admin/coupons/5"));
+        .andExpect(header().string("Location", "/api/v1/admin/coupons/5"))
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(
             put("/api/v1/admin/coupons/5")
                 .with(as(UserRole.ADMIN))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(JSON))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(delete("/api/v1/admin/coupons/5").with(as(UserRole.ADMIN)))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     verify(service).deactivate(5L);
     mvc.perform(get("/api/v1/admin/coupons").with(as(UserRole.USER)))
         .andExpect(status().isForbidden());

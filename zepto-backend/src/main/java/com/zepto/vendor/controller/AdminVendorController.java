@@ -1,5 +1,6 @@
 package com.zepto.vendor.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.common.web.PageResponse;
 import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
@@ -9,7 +10,6 @@ import com.zepto.vendor.dto.VendorResponse;
 import com.zepto.vendor.entity.VendorStatus;
 import com.zepto.vendor.service.AdminVendorService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -49,12 +49,15 @@ public class AdminVendorController {
    */
   @GetMapping
   @Operation(summary = "List vendors")
-  @ApiResponse(responseCode = "200", description = "Page of vendors")
-  public PageResponse<VendorResponse> list(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Page of vendors")
+  public ResponseEntity<ApiResponse<PageResponse<VendorResponse>>> list(
       @RequestParam(required = false) VendorStatus status,
       @ParameterObject @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC)
           Pageable pageable) {
-    return adminVendorService.list(status, pageable);
+    return ResponseEntity.ok(
+        ApiResponse.ok("Vendors fetched successfully", adminVendorService.list(status, pageable)));
   }
 
   /**
@@ -65,10 +68,13 @@ public class AdminVendorController {
    */
   @GetMapping("/{vendorId}")
   @Operation(summary = "Get a vendor")
-  @ApiResponse(responseCode = "200", description = "Vendor")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public VendorResponse get(@PathVariable Long vendorId) {
-    return adminVendorService.get(vendorId);
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Vendor")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<VendorResponse>> get(@PathVariable Long vendorId) {
+    return ResponseEntity.ok(
+        ApiResponse.ok("Vendor fetched successfully", adminVendorService.get(vendorId)));
   }
 
   /**
@@ -80,11 +86,20 @@ public class AdminVendorController {
    */
   @PostMapping("/{vendorId}/approve")
   @Operation(summary = "Approve a vendor")
-  @ApiResponse(responseCode = "200", description = "Approved")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  @ApiResponse(responseCode = "422", description = "INVALID_STATE_TRANSITION")
-  public VendorResponse approve(@CurrentUser AuthenticatedUser admin, @PathVariable Long vendorId) {
-    return adminVendorService.approve(admin.id(), vendorId);
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Approved")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "INVALID_STATE_TRANSITION")
+  public ResponseEntity<ApiResponse<VendorResponse>> approve(
+      @CurrentUser AuthenticatedUser admin, @PathVariable Long vendorId) {
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Vendor approved successfully", adminVendorService.approve(admin.id(), vendorId)));
   }
 
   /**
@@ -97,14 +112,23 @@ public class AdminVendorController {
    */
   @PostMapping("/{vendorId}/reject")
   @Operation(summary = "Reject a vendor")
-  @ApiResponse(responseCode = "200", description = "Rejected")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED (reason required)")
-  @ApiResponse(responseCode = "422", description = "INVALID_STATE_TRANSITION")
-  public VendorResponse reject(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Rejected")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED (reason required)")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "INVALID_STATE_TRANSITION")
+  public ResponseEntity<ApiResponse<VendorResponse>> reject(
       @CurrentUser AuthenticatedUser admin,
       @PathVariable Long vendorId,
       @Valid @RequestBody VendorDecisionRequest request) {
-    return adminVendorService.reject(admin.id(), vendorId, request.reason());
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Vendor rejected successfully",
+            adminVendorService.reject(admin.id(), vendorId, request.reason())));
   }
 
   /**
@@ -117,13 +141,20 @@ public class AdminVendorController {
    */
   @PostMapping("/{vendorId}/suspend")
   @Operation(summary = "Suspend a vendor")
-  @ApiResponse(responseCode = "200", description = "Suspended")
-  @ApiResponse(responseCode = "422", description = "INVALID_STATE_TRANSITION")
-  public VendorResponse suspend(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Suspended")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "INVALID_STATE_TRANSITION")
+  public ResponseEntity<ApiResponse<VendorResponse>> suspend(
       @CurrentUser AuthenticatedUser admin,
       @PathVariable Long vendorId,
       @Valid @RequestBody VendorDecisionRequest request) {
-    return adminVendorService.suspend(admin.id(), vendorId, request.reason());
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Vendor suspended successfully",
+            adminVendorService.suspend(admin.id(), vendorId, request.reason())));
   }
 
   /**
@@ -131,15 +162,19 @@ public class AdminVendorController {
    *
    * @param admin acting administrator
    * @param vendorId vendor id
-   * @return 204
+   * @return 200
    */
   @DeleteMapping("/{vendorId}")
   @Operation(summary = "Delete a vendor (soft delete)")
-  @ApiResponse(responseCode = "204", description = "Deleted")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public ResponseEntity<Void> delete(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Deleted")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<Void>> delete(
       @CurrentUser AuthenticatedUser admin, @PathVariable Long vendorId) {
     adminVendorService.delete(admin.id(), vendorId);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok(ApiResponse.ok("Vendor deleted successfully"));
   }
 }

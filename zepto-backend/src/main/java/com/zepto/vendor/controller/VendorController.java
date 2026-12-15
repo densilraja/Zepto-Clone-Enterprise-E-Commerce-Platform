@@ -1,5 +1,6 @@
 package com.zepto.vendor.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
 import com.zepto.security.Roles;
@@ -7,7 +8,6 @@ import com.zepto.vendor.dto.VendorRegisterRequest;
 import com.zepto.vendor.dto.VendorResponse;
 import com.zepto.vendor.service.VendorService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -39,13 +39,20 @@ public class VendorController {
   @PostMapping("/register")
   @SecurityRequirements
   @Operation(summary = "Register as a vendor (pending admin approval)")
-  @ApiResponse(responseCode = "201", description = "Registered, pending approval")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "409", description = "RESOURCE_ALREADY_EXISTS")
-  public ResponseEntity<VendorResponse> register(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201",
+      description = "Registered, pending approval")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409",
+      description = "RESOURCE_ALREADY_EXISTS")
+  public ResponseEntity<ApiResponse<VendorResponse>> register(
       @Valid @RequestBody VendorRegisterRequest request) {
     VendorResponse response = vendorService.register(request);
-    return ResponseEntity.created(URI.create("/api/v1/vendors/me")).body(response);
+    return ResponseEntity.created(URI.create("/api/v1/vendors/me"))
+        .body(ApiResponse.ok("Vendor registered successfully", response));
   }
 
   /**
@@ -57,9 +64,14 @@ public class VendorController {
   @GetMapping("/me")
   @PreAuthorize(Roles.VENDOR)
   @Operation(summary = "Get my vendor profile")
-  @ApiResponse(responseCode = "200", description = "Vendor profile")
-  @ApiResponse(responseCode = "403", description = "ACCESS_DENIED")
-  public VendorResponse getMine(@CurrentUser AuthenticatedUser user) {
-    return vendorService.getMine(user.id());
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Vendor profile")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403",
+      description = "ACCESS_DENIED")
+  public ResponseEntity<ApiResponse<VendorResponse>> getMine(@CurrentUser AuthenticatedUser user) {
+    return ResponseEntity.ok(
+        ApiResponse.ok("Vendor profile fetched successfully", vendorService.getMine(user.id())));
   }
 }

@@ -1,12 +1,12 @@
 package com.zepto.payment.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.common.web.PageResponse;
 import com.zepto.payment.dto.PaymentResponse;
 import com.zepto.payment.entity.PaymentStatus;
 import com.zepto.payment.service.PaymentService;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -41,12 +41,15 @@ public class AdminPaymentController {
    */
   @GetMapping
   @Operation(summary = "List payments")
-  @ApiResponse(responseCode = "200", description = "Page of payments")
-  public PageResponse<PaymentResponse> list(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Page of payments")
+  public ResponseEntity<ApiResponse<PageResponse<PaymentResponse>>> list(
       @RequestParam(required = false) PaymentStatus status,
       @ParameterObject @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC)
           Pageable pageable) {
-    return paymentService.list(status, pageable);
+    return ResponseEntity.ok(
+        ApiResponse.ok("Payments fetched successfully", paymentService.list(status, pageable)));
   }
 
   /**
@@ -57,10 +60,14 @@ public class AdminPaymentController {
    */
   @PostMapping("/orders/{orderId}/refund")
   @Operation(summary = "Retry the refund of a cancelled order")
-  @ApiResponse(responseCode = "202", description = "Refund requested")
-  @ApiResponse(responseCode = "502", description = "PAYMENT_GATEWAY_ERROR")
-  public ResponseEntity<Void> refund(@PathVariable Long orderId) {
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "202",
+      description = "Refund requested")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "502",
+      description = "PAYMENT_GATEWAY_ERROR")
+  public ResponseEntity<ApiResponse<Void>> refund(@PathVariable Long orderId) {
     paymentService.refundOrder(orderId);
-    return ResponseEntity.accepted().build();
+    return ResponseEntity.accepted().body(ApiResponse.ok("Refund requested successfully"));
   }
 }

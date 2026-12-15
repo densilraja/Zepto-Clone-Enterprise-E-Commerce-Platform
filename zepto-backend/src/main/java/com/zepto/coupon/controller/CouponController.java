@@ -1,13 +1,14 @@
 package com.zepto.coupon.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.coupon.dto.CouponResponse;
 import com.zepto.coupon.service.CouponService;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,8 +31,11 @@ public class CouponController {
    */
   @GetMapping
   @Operation(summary = "List available coupons")
-  @ApiResponse(responseCode = "200", description = "Coupons")
-  public List<CouponResponse> listAvailable() {
-    return couponService.listAvailable();
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Coupons")
+  public ResponseEntity<ApiResponse<List<CouponResponse>>> listAvailable() {
+    return ResponseEntity.ok(
+        ApiResponse.ok("Available coupons retrieved", couponService.listAvailable()));
   }
 }

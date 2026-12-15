@@ -70,11 +70,11 @@ class CheckoutFlowIT extends IntegrationTest {
 
     call(post("/api/v1/cart/items"), customer, new CartItemRequest(product.getId(), 3))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.subtotal").value(300.00));
+        .andExpect(jsonPath("$.data.subtotal").value(300.00));
     call(post("/api/v1/cart/coupon"), customer, new ApplyCouponRequest("FLAT20"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.discount").value(20.00))
-        .andExpect(jsonPath("$.total").value(280.00));
+        .andExpect(jsonPath("$.data.discount").value(20.00))
+        .andExpect(jsonPath("$.data.total").value(280.00));
 
     String body =
         call(
@@ -83,40 +83,40 @@ class CheckoutFlowIT extends IntegrationTest {
                 new PlaceOrderRequest(addressId, null))
             .andExpect(status().isCreated())
             .andExpect(header().exists("Location"))
-            .andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
-            .andExpect(jsonPath("$.totalAmount").value(280.00))
-            .andExpect(jsonPath("$.couponCode").value("FLAT20"))
+            .andExpect(jsonPath("$.data.status").value("PENDING_PAYMENT"))
+            .andExpect(jsonPath("$.data.totalAmount").value(280.00))
+            .andExpect(jsonPath("$.data.couponCode").value("FLAT20"))
             .andReturn()
             .getResponse()
             .getContentAsString();
-    long orderId = ((Number) JsonPath.read(body, "$.id")).longValue();
+    long orderId = ((Number) JsonPath.read(body, "$.data.id")).longValue();
 
     // A retry with the same key returns the same order instead of a second one.
     call(
             post("/api/v1/orders").header("Idempotency-Key", "key-1"),
             customer,
             new PlaceOrderRequest(addressId, null))
-        .andExpect(jsonPath("$.id").value(orderId));
+        .andExpect(jsonPath("$.data.id").value(orderId));
     assertThat(jdbc.queryForObject("select count(*) from orders", Long.class)).isEqualTo(1);
 
-    call(get("/api/v1/cart"), customer, null).andExpect(jsonPath("$.items").isEmpty());
+    call(get("/api/v1/cart"), customer, null).andExpect(jsonPath("$.data.items").isEmpty());
     assertInventory(5, 3);
 
     call(post("/api/v1/payments"), customer, new CreatePaymentRequest(orderId))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.razorpayOrderId").value("order_TEST1"))
-        .andExpect(jsonPath("$.amount").value(280.00))
-        .andExpect(jsonPath("$.razorpayKeyId").value("rzp_test_placeholder"));
+        .andExpect(jsonPath("$.data.razorpayOrderId").value("order_TEST1"))
+        .andExpect(jsonPath("$.data.amount").value(280.00))
+        .andExpect(jsonPath("$.data.razorpayKeyId").value("rzp_test_placeholder"));
 
     given(paymentGateway.isPaymentSignatureValid("order_TEST1", "pay_TEST1", SIGNATURE))
         .willReturn(true);
     VerifyPaymentRequest verify = new VerifyPaymentRequest("order_TEST1", "pay_TEST1", SIGNATURE);
     call(post("/api/v1/payments/verify"), customer, verify)
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("SUCCESS"));
+        .andExpect(jsonPath("$.data.status").value("SUCCESS"));
     // Verifying twice is harmless.
     call(post("/api/v1/payments/verify"), customer, verify)
-        .andExpect(jsonPath("$.status").value("SUCCESS"));
+        .andExpect(jsonPath("$.data.status").value("SUCCESS"));
     assertInventory(2, 0);
 
     User vendorUser = vendor.getUser();
@@ -126,7 +126,7 @@ class CheckoutFlowIT extends IntegrationTest {
               vendorUser,
               new UpdateOrderStatusRequest(next))
           .andExpect(status().isOk())
-          .andExpect(jsonPath("$.status").value(next.name()));
+          .andExpect(jsonPath("$.data.status").value(next.name()));
     }
 
     String partnerBody =
@@ -136,19 +136,19 @@ class CheckoutFlowIT extends IntegrationTest {
                 new CreateDeliveryPartnerRequest(
                     "Ravi", "Kumar", "ravi@example.com", "9123456780", "Rider@2024x", "KA01AB1234"))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.available").value(true))
+            .andExpect(jsonPath("$.data.available").value(true))
             .andReturn()
             .getResponse()
             .getContentAsString();
-    long partnerId = ((Number) JsonPath.read(partnerBody, "$.id")).longValue();
+    long partnerId = ((Number) JsonPath.read(partnerBody, "$.data.id")).longValue();
     String deliveryBody =
         call(post("/api/v1/admin/deliveries"), admin, new AssignDeliveryRequest(orderId, partnerId))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.status").value("ASSIGNED"))
+            .andExpect(jsonPath("$.data.status").value("ASSIGNED"))
             .andReturn()
             .getResponse()
             .getContentAsString();
-    long deliveryId = ((Number) JsonPath.read(deliveryBody, "$.id")).longValue();
+    long deliveryId = ((Number) JsonPath.read(deliveryBody, "$.data.id")).longValue();
 
     String partnerToken = login("ravi@example.com", "Rider@2024x");
     for (DeliveryStatus next :
@@ -159,37 +159,37 @@ class CheckoutFlowIT extends IntegrationTest {
                   .contentType(MediaType.APPLICATION_JSON)
                   .content(toJson(new UpdateDeliveryStatusRequest(next, null))))
           .andExpect(status().isOk())
-          .andExpect(jsonPath("$.status").value(next.name()));
+          .andExpect(jsonPath("$.data.status").value(next.name()));
     }
 
     call(get("/api/v1/orders/" + orderId), customer, null)
-        .andExpect(jsonPath("$.status").value("DELIVERED"))
-        .andExpect(jsonPath("$.deliveredAt").exists());
+        .andExpect(jsonPath("$.data.status").value("DELIVERED"))
+        .andExpect(jsonPath("$.data.deliveredAt").exists());
     call(get("/api/v1/orders/" + orderId + "/tracking"), customer, null)
-        .andExpect(jsonPath("$.events.length()").value(3))
-        .andExpect(jsonPath("$.partnerName").value("Ravi Kumar"));
+        .andExpect(jsonPath("$.data.events.length()").value(3))
+        .andExpect(jsonPath("$.data.partnerName").value("Ravi Kumar"));
     call(get("/api/v1/orders"), customer, null)
-        .andExpect(jsonPath("$.content.length()").value(1))
-        .andExpect(jsonPath("$.totalElements").value(1));
+        .andExpect(jsonPath("$.data.content.length()").value(1))
+        .andExpect(jsonPath("$.data.totalElements").value(1));
 
     call(get("/api/v1/admin/analytics/overview"), admin, null)
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.sales.revenue").value(280.00))
-        .andExpect(jsonPath("$.sales.orders").value(1))
-        .andExpect(jsonPath("$.sales.unitsSold").value(3))
-        .andExpect(jsonPath("$.customers").value(1));
+        .andExpect(jsonPath("$.data.sales.revenue").value(280.00))
+        .andExpect(jsonPath("$.data.sales.orders").value(1))
+        .andExpect(jsonPath("$.data.sales.unitsSold").value(3))
+        .andExpect(jsonPath("$.data.customers").value(1));
     call(get("/api/v1/admin/analytics/sales"), admin, null)
-        .andExpect(jsonPath("$.length()").value(30));
+        .andExpect(jsonPath("$.data.length()").value(30));
     call(get("/api/v1/vendors/me/analytics/overview"), vendorUser, null)
-        .andExpect(jsonPath("$.sales.revenue").value(300.00))
-        .andExpect(jsonPath("$.lowStockProducts").value(1));
+        .andExpect(jsonPath("$.data.sales.revenue").value(300.00))
+        .andExpect(jsonPath("$.data.lowStockProducts").value(1));
     call(get("/api/v1/vendors/me/analytics/top-products?limit=5"), vendorUser, null)
-        .andExpect(jsonPath("$[0].productId").value(product.getId()))
-        .andExpect(jsonPath("$[0].unitsSold").value(3));
+        .andExpect(jsonPath("$.data[0].productId").value(product.getId()))
+        .andExpect(jsonPath("$.data[0].unitsSold").value(3));
     call(get("/api/v1/vendors/me/analytics/sales"), vendorUser, null)
-        .andExpect(jsonPath("$.length()").value(30));
+        .andExpect(jsonPath("$.data.length()").value(30));
     call(get("/api/v1/admin/analytics/top-products"), admin, null)
-        .andExpect(jsonPath("$[0].revenue").value(300.00));
+        .andExpect(jsonPath("$.data[0].revenue").value(300.00));
   }
 
   @Test
@@ -203,7 +203,7 @@ class CheckoutFlowIT extends IntegrationTest {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    long orderId = ((Number) JsonPath.read(body, "$.id")).longValue();
+    long orderId = ((Number) JsonPath.read(body, "$.data.id")).longValue();
     assertInventory(5, 2);
 
     call(
@@ -211,8 +211,8 @@ class CheckoutFlowIT extends IntegrationTest {
             customer,
             new CancelOrderRequest("Changed my mind"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("CANCELLED"))
-        .andExpect(jsonPath("$.cancellationReason").value("Changed my mind"));
+        .andExpect(jsonPath("$.data.status").value("CANCELLED"))
+        .andExpect(jsonPath("$.data.cancellationReason").value("Changed my mind"));
     assertInventory(5, 0);
     assertThat(jdbc.queryForObject("select times_used from coupons", Integer.class)).isZero();
 
@@ -241,7 +241,7 @@ class CheckoutFlowIT extends IntegrationTest {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    long orderId = ((Number) JsonPath.read(body, "$.id")).longValue();
+    long orderId = ((Number) JsonPath.read(body, "$.data.id")).longValue();
 
     User other = data.user(UserRole.USER);
     call(get("/api/v1/orders/" + orderId), other, null).andExpect(status().isNotFound());
@@ -262,7 +262,7 @@ class CheckoutFlowIT extends IntegrationTest {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    long orderId = ((Number) JsonPath.read(body, "$.id")).longValue();
+    long orderId = ((Number) JsonPath.read(body, "$.data.id")).longValue();
     call(post("/api/v1/payments"), customer, new CreatePaymentRequest(orderId))
         .andExpect(status().isCreated());
 
@@ -273,9 +273,9 @@ class CheckoutFlowIT extends IntegrationTest {
         .andExpect(status().isUnprocessableEntity())
         .andExpect(jsonPath("$.errorCode").value("PAYMENT_VERIFICATION_FAILED"));
     call(get("/api/v1/payments/orders/" + orderId), customer, null)
-        .andExpect(jsonPath("$.status").value("FAILED"));
+        .andExpect(jsonPath("$.data.status").value("FAILED"));
     call(get("/api/v1/orders/" + orderId), customer, null)
-        .andExpect(jsonPath("$.status").value("PAYMENT_FAILED"));
+        .andExpect(jsonPath("$.data.status").value("PAYMENT_FAILED"));
     assertInventory(5, 0);
   }
 
@@ -298,13 +298,13 @@ class CheckoutFlowIT extends IntegrationTest {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    return ((Number) JsonPath.read(body, "$.id")).longValue();
+    return ((Number) JsonPath.read(body, "$.data.id")).longValue();
   }
 
   private void assertInventory(int total, int reserved) throws Exception {
     call(get("/api/v1/manage/inventory/products/" + product.getId()), admin, null)
-        .andExpect(jsonPath("$.totalQuantity").value(total))
-        .andExpect(jsonPath("$.reservedQuantity").value(reserved));
+        .andExpect(jsonPath("$.data.totalQuantity").value(total))
+        .andExpect(jsonPath("$.data.reservedQuantity").value(reserved));
   }
 
   private String login(String email, String password) throws Exception {
@@ -317,6 +317,6 @@ class CheckoutFlowIT extends IntegrationTest {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    return "Bearer " + JsonPath.read(body, "$.accessToken");
+    return "Bearer " + JsonPath.read(body, "$.data.accessToken");
   }
 }

@@ -79,6 +79,9 @@ public abstract class IntegrationTest {
    * @throws Exception on failure
    */
   protected long idFrom(ResultActions result, String path) throws Exception {
-    return json.readTree(result.andReturn().getResponse().getContentAsString()).at(path).asLong();
+    return json.readTree(result.andReturn().getResponse().getContentAsString())
+        .path("data")
+        .at(path)
+        .asLong();
   }
 }

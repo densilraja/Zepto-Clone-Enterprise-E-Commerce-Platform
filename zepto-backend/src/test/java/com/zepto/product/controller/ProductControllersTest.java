@@ -37,7 +37,8 @@ class ProductControllersTest {
     given(service.search(any(), any())).willReturn(Fixtures.page(List.of(Fixtures.product())));
     given(service.getVisible(11L)).willReturn(Fixtures.product());
     mvc.perform(get("/api/v1/products?q=milk&categoryId=4&minPrice=1&maxPrice=20&inStock=true"))
-        .andExpect(jsonPath("$.content[0].name").value("Milk"));
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.content[0].name").value("Milk"));
     mvc.perform(get("/api/v1/products/11")).andExpect(status().isOk());
     mvc.perform(get("/api/v1/products?minPrice=-1")).andExpect(status().isBadRequest());
   }
@@ -68,7 +69,8 @@ class ProductControllersTest {
                 .content(JSON))
         .andExpect(status().isOk());
     mvc.perform(delete("/api/v1/manage/products/11").with(as(UserRole.VENDOR)))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(
             post("/api/v1/manage/products")
                 .with(as(UserRole.USER))

@@ -1,5 +1,6 @@
 package com.zepto.user.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.common.web.PageResponse;
 import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
@@ -10,7 +11,6 @@ import com.zepto.user.entity.UserRole;
 import com.zepto.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +18,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,14 +48,19 @@ public class AdminUserController {
    */
   @GetMapping
   @Operation(summary = "Search accounts")
-  @ApiResponse(responseCode = "200", description = "Page of accounts")
-  @ApiResponse(responseCode = "403", description = "ACCESS_DENIED")
-  public PageResponse<UserResponse> search(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Page of accounts")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403",
+      description = "ACCESS_DENIED")
+  public ResponseEntity<ApiResponse<PageResponse<UserResponse>>> search(
       @Parameter(description = "Role filter") @RequestParam(required = false) UserRole role,
       @Parameter(description = "Name or email fragment") @RequestParam(required = false) String q,
       @ParameterObject @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC)
           Pageable pageable) {
-    return userService.search(role, q, pageable);
+    return ResponseEntity.ok(
+        ApiResponse.ok("Users fetched successfully", userService.search(role, q, pageable)));
   }
 
   /**
@@ -65,10 +71,15 @@ public class AdminUserController {
    */
   @GetMapping("/{userId}")
   @Operation(summary = "Get an account")
-  @ApiResponse(responseCode = "200", description = "Account")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public UserResponse get(@PathVariable Long userId) {
-    return userService.getById(userId);
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Account")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<UserResponse>> get(@PathVariable Long userId) {
+    return ResponseEntity.ok(
+        ApiResponse.ok("User fetched successfully", userService.getById(userId)));
   }
 
   /**
@@ -81,13 +92,22 @@ public class AdminUserController {
    */
   @PutMapping("/{userId}/status")
   @Operation(summary = "Enable or disable an account")
-  @ApiResponse(responseCode = "200", description = "Updated")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  @ApiResponse(responseCode = "422", description = "BUSINESS_RULE_VIOLATION (self-disable)")
-  public UserResponse setStatus(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Updated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "BUSINESS_RULE_VIOLATION (self-disable)")
+  public ResponseEntity<ApiResponse<UserResponse>> setStatus(
       @CurrentUser AuthenticatedUser admin,
       @PathVariable Long userId,
       @Valid @RequestBody UserStatusRequest request) {
-    return userService.setEnabled(admin.id(), userId, request.enabled());
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "User status updated successfully",
+            userService.setEnabled(admin.id(), userId, request.enabled())));
   }
 }

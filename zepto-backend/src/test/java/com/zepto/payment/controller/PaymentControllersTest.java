@@ -45,7 +45,8 @@ class PaymentControllersTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"orderId\":9}"))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.razorpayKeyId").value("rzp_test"));
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.razorpayKeyId").value("rzp_test"));
     mvc.perform(
             post("/api/v1/payments/verify")
                 .with(as(UserRole.USER))
@@ -66,7 +67,8 @@ class PaymentControllersTest {
     mvc.perform(get("/api/v1/admin/payments?status=SUCCESS").with(as(UserRole.ADMIN)))
         .andExpect(status().isOk());
     mvc.perform(post("/api/v1/admin/payments/orders/9/refund").with(as(UserRole.ADMIN)))
-        .andExpect(status().isAccepted());
+        .andExpect(status().isAccepted())
+        .andExpect(jsonPath("$.success").value(true));
     verify(service).refundOrder(9L);
     mvc.perform(
             post("/api/v1/payments/webhook")
@@ -74,7 +76,8 @@ class PaymentControllersTest {
                 .header("X-Razorpay-Event-Id", "e1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
-        .andExpect(status().isOk());
+        .andExpect(status().isAccepted())
+        .andExpect(jsonPath("$.success").value(true));
     verify(service).handleWebhook("{}", "sig", "e1");
   }
 }

@@ -1,5 +1,6 @@
 package com.zepto.order.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.common.web.PageResponse;
 import com.zepto.order.dto.OrderResponse;
 import com.zepto.order.dto.OrderSummaryResponse;
@@ -10,7 +11,6 @@ import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +18,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -52,13 +53,17 @@ public class StaffOrderController {
    */
   @GetMapping
   @Operation(summary = "List orders")
-  @ApiResponse(responseCode = "200", description = "Page of orders")
-  public PageResponse<OrderSummaryResponse> list(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Page of orders")
+  public ResponseEntity<ApiResponse<PageResponse<OrderSummaryResponse>>> list(
       @CurrentUser AuthenticatedUser actor,
       @RequestParam(required = false) OrderStatus status,
       @ParameterObject @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC)
           Pageable pageable) {
-    return orderService.listForStaff(actor, status, pageable);
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Orders fetched successfully", orderService.listForStaff(actor, status, pageable)));
   }
 
   /**
@@ -70,10 +75,14 @@ public class StaffOrderController {
    */
   @GetMapping("/{orderId}")
   @Operation(summary = "Get an order")
-  @ApiResponse(responseCode = "200", description = "Order")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public OrderResponse get(@CurrentUser AuthenticatedUser actor, @PathVariable Long orderId) {
-    return orderService.getForStaff(actor, orderId);
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Order")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<OrderResponse>> get(
+      @CurrentUser AuthenticatedUser actor, @PathVariable Long orderId) {
+    return ResponseEntity.ok(
+        ApiResponse.ok("Order fetched successfully", orderService.getForStaff(actor, orderId)));
   }
 
   /**
@@ -86,15 +95,28 @@ public class StaffOrderController {
    */
   @PutMapping("/{orderId}/status")
   @Operation(summary = "Update the status of an order")
-  @ApiResponse(responseCode = "200", description = "Updated")
-  @ApiResponse(responseCode = "403", description = "ACCESS_DENIED (role cannot set this status)")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  @ApiResponse(responseCode = "409", description = "CONCURRENT_MODIFICATION")
-  @ApiResponse(responseCode = "422", description = "INVALID_STATE_TRANSITION")
-  public OrderResponse updateStatus(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Updated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403",
+      description = "ACCESS_DENIED (role cannot set this status)")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409",
+      description = "CONCURRENT_MODIFICATION")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "INVALID_STATE_TRANSITION")
+  public ResponseEntity<ApiResponse<OrderResponse>> updateStatus(
       @CurrentUser AuthenticatedUser actor,
       @PathVariable Long orderId,
       @Valid @RequestBody UpdateOrderStatusRequest request) {
-    return orderService.updateStatusAsStaff(actor, orderId, request.status());
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Order status updated successfully",
+            orderService.updateStatusAsStaff(actor, orderId, request.status())));
   }
 }

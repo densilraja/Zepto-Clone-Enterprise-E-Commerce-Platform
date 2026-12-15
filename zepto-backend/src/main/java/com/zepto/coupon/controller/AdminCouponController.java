@@ -1,12 +1,12 @@
 package com.zepto.coupon.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.common.web.PageResponse;
 import com.zepto.coupon.dto.CouponRequest;
 import com.zepto.coupon.dto.CouponResponse;
 import com.zepto.coupon.service.CouponService;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -44,11 +44,13 @@ public class AdminCouponController {
    */
   @GetMapping
   @Operation(summary = "List coupons")
-  @ApiResponse(responseCode = "200", description = "Page of coupons")
-  public PageResponse<CouponResponse> list(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Page of coupons")
+  public ResponseEntity<ApiResponse<PageResponse<CouponResponse>>> list(
       @ParameterObject @PageableDefault(sort = "expiresAt", direction = Sort.Direction.DESC)
           Pageable pageable) {
-    return couponService.list(pageable);
+    return ResponseEntity.ok(ApiResponse.ok("Coupons retrieved", couponService.list(pageable)));
   }
 
   /**
@@ -59,10 +61,12 @@ public class AdminCouponController {
    */
   @GetMapping("/{couponId}")
   @Operation(summary = "Get a coupon")
-  @ApiResponse(responseCode = "200", description = "Coupon")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public CouponResponse get(@PathVariable Long couponId) {
-    return couponService.get(couponId);
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Coupon")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<CouponResponse>> get(@PathVariable Long couponId) {
+    return ResponseEntity.ok(ApiResponse.ok("Coupon retrieved", couponService.get(couponId)));
   }
 
   /**
@@ -73,13 +77,20 @@ public class AdminCouponController {
    */
   @PostMapping
   @Operation(summary = "Create a coupon")
-  @ApiResponse(responseCode = "201", description = "Created")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "409", description = "RESOURCE_ALREADY_EXISTS")
-  public ResponseEntity<CouponResponse> create(@Valid @RequestBody CouponRequest request) {
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201",
+      description = "Created")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409",
+      description = "RESOURCE_ALREADY_EXISTS")
+  public ResponseEntity<ApiResponse<CouponResponse>> create(
+      @Valid @RequestBody CouponRequest request) {
     CouponResponse created = couponService.create(request);
     return ResponseEntity.created(URI.create("/api/v1/admin/coupons/" + created.id()))
-        .body(created);
+        .body(ApiResponse.ok("Coupon created", created));
   }
 
   /**
@@ -91,26 +102,37 @@ public class AdminCouponController {
    */
   @PutMapping("/{couponId}")
   @Operation(summary = "Update a coupon")
-  @ApiResponse(responseCode = "200", description = "Updated")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  @ApiResponse(responseCode = "409", description = "RESOURCE_ALREADY_EXISTS")
-  public CouponResponse update(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Updated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409",
+      description = "RESOURCE_ALREADY_EXISTS")
+  public ResponseEntity<ApiResponse<CouponResponse>> update(
       @PathVariable Long couponId, @Valid @RequestBody CouponRequest request) {
-    return couponService.update(couponId, request);
+    return ResponseEntity.ok(
+        ApiResponse.ok("Coupon updated", couponService.update(couponId, request)));
   }
 
   /**
    * Deactivates a coupon.
    *
    * @param couponId coupon id
-   * @return 204
+   * @return 200 confirmation
    */
   @DeleteMapping("/{couponId}")
   @Operation(summary = "Deactivate a coupon")
-  @ApiResponse(responseCode = "204", description = "Deactivated")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public ResponseEntity<Void> deactivate(@PathVariable Long couponId) {
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Deactivated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<Void>> deactivate(@PathVariable Long couponId) {
     couponService.deactivate(couponId);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok(ApiResponse.ok("Coupon deactivated"));
   }
 }

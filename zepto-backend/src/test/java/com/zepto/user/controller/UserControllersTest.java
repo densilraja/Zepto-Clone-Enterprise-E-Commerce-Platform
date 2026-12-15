@@ -33,7 +33,8 @@ class UserControllersTest {
     given(service.getProfile(Principals.ID)).willReturn(Fixtures.user());
     given(service.updateProfile(eq(Principals.ID), any())).willReturn(Fixtures.user());
     mvc.perform(get("/api/v1/users/me").with(as(UserRole.VENDOR)))
-        .andExpect(jsonPath("$.email").value("asha@example.com"));
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.email").value("asha@example.com"));
     mvc.perform(
             put("/api/v1/users/me")
                 .with(as(UserRole.USER))
@@ -45,7 +46,8 @@ class UserControllersTest {
                 .with(as(UserRole.USER))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"currentPassword\":\"Old@12345\",\"newPassword\":\"New@12345\"}"))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     mvc.perform(
             put("/api/v1/users/me/password")
                 .with(as(UserRole.USER))
@@ -62,7 +64,8 @@ class UserControllersTest {
     given(service.getById(1L)).willReturn(Fixtures.user());
     given(service.setEnabled(Principals.ID, 1L, false)).willReturn(Fixtures.user());
     mvc.perform(get("/api/v1/admin/users?role=USER&q=asha").with(as(UserRole.ADMIN)))
-        .andExpect(jsonPath("$.content[0].id").value(1));
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.content[0].id").value(1));
     mvc.perform(get("/api/v1/admin/users/1").with(as(UserRole.ADMIN))).andExpect(status().isOk());
     mvc.perform(
             put("/api/v1/admin/users/1/status")
