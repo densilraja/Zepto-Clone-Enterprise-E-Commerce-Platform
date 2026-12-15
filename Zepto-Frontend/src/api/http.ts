@@ -1,7 +1,9 @@
 import {
   ENCRYPTED_HEADER,
+  KEY_ID_HEADER,
   decryptPayloadString,
   encryptPayload,
+  getEncryptionKeyId,
   isEncryptedEnvelope,
   isEncryptionEnabled,
 } from './crypto';
@@ -162,6 +164,7 @@ export async function request<T>(
     finalHeaders['Content-Type'] = 'application/json';
     if (isEncryptionEnabled()) {
       finalHeaders[ENCRYPTED_HEADER] = 'true';
+      finalHeaders[KEY_ID_HEADER] = getEncryptionKeyId();
       payload = await encryptPayload(body);
     } else {
       payload = JSON.stringify(body);

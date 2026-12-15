@@ -38,6 +38,9 @@ public class PayloadEncryptionFilter extends OncePerRequestFilter {
   /** Header set on encrypted responses so clients can reliably detect encrypted payloads. */
   public static final String ENCRYPTED_HEADER = "X-Payload-Encrypted";
 
+  /** Header advertising the AES key version used for zero-downtime key rotation. */
+  public static final String KEY_ID_HEADER = "X-Key-Id";
+
   private static final String API_PREFIX = "/api/v1/";
   private static final String WEBHOOK_PATH = "/api/v1/payments/webhook";
 
@@ -74,6 +77,7 @@ public class PayloadEncryptionFilter extends OncePerRequestFilter {
     String encrypted = cryptoService.encrypt(new String(responseBytes, StandardCharsets.UTF_8));
     byte[] envelopeBytes = objectMapper.writeValueAsBytes(new EncryptedPayload(encrypted));
     response.setHeader(ENCRYPTED_HEADER, "true");
+    response.setHeader(KEY_ID_HEADER, cryptoService.activeKeyId());
     response.setContentLength(envelopeBytes.length);
     response.getOutputStream().write(envelopeBytes);
   }
@@ -104,7 +108,8 @@ public class PayloadEncryptionFilter extends OncePerRequestFilter {
             "Request body must be an encrypted payload envelope {\"payload\": \"...\"}");
         return null;
       }
-      String plaintext = cryptoService.decrypt(envelope.payload());
+      String plaintext =
+          cryptoService.decrypt(envelope.payload(), request.getHeader(KEY_ID_HEADER));
       return new DecryptedRequestWrapper(request, plaintext.getBytes(StandardCharsets.UTF_8));
     } catch (PayloadEncryptionException ex) {
       log.warn(
@@ -163,6 +168,7 @@ public class PayloadEncryptionFilter extends OncePerRequestFilter {
     response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
     response.setCharacterEncoding(StandardCharsets.UTF_8.name());
     response.setHeader(ENCRYPTED_HEADER, "true");
+    response.setHeader(KEY_ID_HEADER, cryptoService.activeKeyId());
     response.setContentLength(envelopeBytes.length);
     response.getOutputStream().write(envelopeBytes);
   }

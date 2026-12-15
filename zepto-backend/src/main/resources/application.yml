@@ -43,6 +43,10 @@ spring:
     baseline-version: 1
     validate-on-migrate: true
   data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
     web:
       pageable:
         max-page-size: 100
@@ -95,6 +99,8 @@ management:
   health:
     mail:
       enabled: false
+    redis:
+      enabled: ${REDIS_ENABLED:false}
   info:
     env:
       enabled: false
@@ -137,8 +143,15 @@ app:
   encryption:
     enabled: ${PAYLOAD_ENCRYPTION_ENABLED:true}
     secret: ${PAYLOAD_ENCRYPTION_KEY:}
+    key-id: ${PAYLOAD_ENCRYPTION_KEY_ID:v1}
+    previous-keys: {}
+  cache:
+    redis-enabled: ${REDIS_ENABLED:false}
+    categories-ttl: PT10M
+    products-ttl: PT5M
   rate-limit:
     enabled: true
+    redis-enabled: ${REDIS_ENABLED:false}
     max-tracked-clients: 10000
     rules:
       - name: login

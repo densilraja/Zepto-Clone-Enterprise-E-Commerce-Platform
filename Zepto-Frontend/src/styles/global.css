@@ -2927,3 +2927,120 @@ details[open] summary {
     animation: none !important;
   }
 }
+
+/* Industrial UI enhancements: shimmer skeletons, live SSE indicator, countdown pill, mobile bottom nav */
+@keyframes zepto-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-box {
+  border-radius: 10px;
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background-size: 200% 100%;
+  animation: zepto-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.skeleton-thumb {
+  height: 132px;
+  width: 100%;
+}
+
+.skeleton-line {
+  height: 14px;
+  width: 85%;
+}
+
+.skeleton-line.short {
+  width: 52%;
+}
+
+.skeleton-btn {
+  height: 34px;
+  width: 100%;
+  margin-top: auto;
+}
+
+.skeleton-map {
+  height: 220px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.countdown-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #047857;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+}
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .shop-shell {
+    padding-bottom: 64px;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: #ffffff;
+    border-top: 1px solid #e5e7eb;
+    box-shadow: 0 -4px 16px rgba(17, 24, 39, 0.08);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-bottom-nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #4b5563;
+    text-decoration: none;
+    padding: 4px 0;
+  }
+
+  .mobile-bottom-nav a.active {
+    color: #6d28d9;
+  }
+}

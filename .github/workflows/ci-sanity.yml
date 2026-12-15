@@ -1,0 +1,41 @@
+name: Sanity Gate
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop, Densil_Dev]
+
+jobs:
+  backend-sanity:
+    name: Backend Sanity Suite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: zepto-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run @Tag("sanity") suite
+        run: ./mvnw -B test -Dgroups=sanity -Djacoco.skip=true
+
+  frontend-sanity:
+    name: Frontend Sanity Suite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Zepto-Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Zepto-Frontend/package-lock.json
+      - run: npm ci
+      - name: Run frontend sanity suite
+        run: npm run test:sanity

@@ -6,12 +6,22 @@ interface QueryBoundaryProps<T> {
   query: UseQueryResult<T>;
   children: (data: T) => ReactNode;
   loadingLabel?: string;
+  fallback?: ReactNode;
 }
 
-/** Renders a spinner, an error with retry, or the data of a query. */
-export function QueryBoundary<T>({ query, children, loadingLabel }: QueryBoundaryProps<T>) {
+/** Renders a spinner (or custom skeleton fallback), an error with retry, or the data of a query. */
+export function QueryBoundary<T>({
+  query,
+  children,
+  loadingLabel,
+  fallback,
+}: QueryBoundaryProps<T>) {
   if (query.isPending) {
-    return <Spinner {...(loadingLabel ? { label: loadingLabel } : {})} />;
+    return fallback ? (
+      <>{fallback}</>
+    ) : (
+      <Spinner {...(loadingLabel ? { label: loadingLabel } : {})} />
+    );
   }
   if (query.isError) {
     return <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />;

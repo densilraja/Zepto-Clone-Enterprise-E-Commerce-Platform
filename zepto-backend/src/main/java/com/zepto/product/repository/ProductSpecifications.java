@@ -58,7 +58,8 @@ public final class ProductSpecifications {
   }
 
   /**
-   * Adds a case-insensitive match on name or brand when a query is given.
+   * Adds multi-token case-insensitive matching across product name, brand, and description so
+   * queries like {@code "organic apple"} match all tokens regardless of word order.
    *
    * @param predicates predicate list to add to
    * @param q free-text query, may be {@code null} or blank
@@ -70,10 +71,18 @@ public final class ProductSpecifications {
     if (q == null || q.isBlank()) {
       return;
     }
-    String like = "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
-    predicates.add(
-        cb.or(
-            cb.like(cb.lower(root.get("name")), like), cb.like(cb.lower(root.get("brand")), like)));
+    String[] tokens = q.trim().toLowerCase(Locale.ROOT).split("\\s+");
+    for (String token : tokens) {
+      if (token.isEmpty()) {
+        continue;
+      }
+      String like = "%" + token + "%";
+      predicates.add(
+          cb.or(
+              cb.like(cb.lower(root.get("name")), like),
+              cb.like(cb.lower(root.get("brand")), like),
+              cb.like(cb.lower(root.get("description")), like)));
+    }
   }
 
   /**

@@ -5,8 +5,10 @@ import com.zepto.common.web.ProblemDetailFactory;
 import java.time.Duration;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -75,6 +77,7 @@ public class SecurityConfig {
   private final RateLimitProperties rateLimitProperties;
   private final ProblemDetailFactory problemDetailFactory;
   private final ObjectMapper objectMapper;
+  private final ObjectProvider<StringRedisTemplate> redisTemplateProvider;
 
   /**
    * Builds the security filter chain.
@@ -113,7 +116,8 @@ public class SecurityConfig {
         .addFilterBefore(
             new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
         .addFilterBefore(
-            new RateLimitFilter(rateLimitProperties, problemDetailFactory, objectMapper),
+            new RateLimitFilter(
+                rateLimitProperties, problemDetailFactory, objectMapper, buildRateLimitStore()),
             JwtAuthenticationFilter.class);
     return http.build();
   }
@@ -145,14 +149,34 @@ public class SecurityConfig {
             HttpHeaders.CONTENT_TYPE,
             "Idempotency-Key",
             "X-Request-Id",
-            "X-Payload-Encrypted"));
+            "X-Payload-Encrypted",
+            "X-Key-Id"));
     config.setExposedHeaders(
-        List.of(HttpHeaders.LOCATION, "X-Request-Id", "Retry-After", "X-Payload-Encrypted"));
+        List.of(
+            HttpHeaders.LOCATION,
+            "X-Request-Id",
+            "Retry-After",
+            "X-Payload-Encrypted",
+            "X-Key-Id"));
     config.setAllowCredentials(true);
     config.setMaxAge(Duration.ofHours(1));
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", config);
     return source;
+  }
+
+  /**
+   * Selects the distributed Redis rate-limit store when enabled, or the local Bucket4j store.
+   *
+   * @return configured rate-limit store
+   */
+  private RateLimitStore buildRateLimitStore() {
+    RateLimitStore local = new InMemoryRateLimitStore(rateLimitProperties.maxTrackedClients());
+    StringRedisTemplate redisTemplate = redisTemplateProvider.getIfAvailable();
+    if (rateLimitProperties.redisEnabled() && redisTemplate != null) {
+      return new RedisRateLimitStore(redisTemplate, local);
+    }
+    return local;
   }
 
   /**

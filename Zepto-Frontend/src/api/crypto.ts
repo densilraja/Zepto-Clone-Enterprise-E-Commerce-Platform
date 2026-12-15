@@ -1,6 +1,14 @@
 /** Header exchanged when HTTP JSON bodies are AES-256-GCM encrypted. */
 export const ENCRYPTED_HEADER = 'X-Payload-Encrypted';
 
+/** Header identifying the active AES key version for zero-downtime key rotation. */
+export const KEY_ID_HEADER = 'X-Key-Id';
+
+/** Returns the active encryption key version id (defaults to `v1`). */
+export function getEncryptionKeyId(): string {
+  return (import.meta.env.VITE_PAYLOAD_ENCRYPTION_KEY_ID as string | undefined)?.trim() || 'v1';
+}
+
 const IV_BYTES = 12;
 const KEY_BYTES = 32;
 const MIN_DECODED_BYTES = IV_BYTES + 16;

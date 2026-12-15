@@ -408,6 +408,33 @@ function ShopLayout({ user }: { user: User | null }) {
           </div>
         </div>
       </footer>
+      <nav aria-label="Mobile navigation" className="mobile-bottom-nav">
+        <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : undefined)}>
+          <Icon name="home" size={18} />
+          <span>Home</span>
+        </NavLink>
+        <NavLink
+          to={user ? '/cart' : '/login'}
+          className={({ isActive }) => (isActive ? 'active' : undefined)}
+        >
+          <Icon name="cart" size={18} />
+          <span>Cart</span>
+        </NavLink>
+        <NavLink
+          to={user ? '/orders' : '/login'}
+          className={({ isActive }) => (isActive ? 'active' : undefined)}
+        >
+          <Icon name="box" size={18} />
+          <span>Orders</span>
+        </NavLink>
+        <NavLink
+          to={user ? '/account' : '/login'}
+          className={({ isActive }) => (isActive ? 'active' : undefined)}
+        >
+          <Icon name="user" size={18} />
+          <span>Account</span>
+        </NavLink>
+      </nav>
     </div>
   );
 }

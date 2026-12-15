@@ -3,31 +3,24 @@ package com.zepto.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zepto.common.exception.ErrorCode;
 import com.zepto.common.web.ProblemDetailFactory;
-import io.github.bucket4j.Bandwidth;
-import io.github.bucket4j.Bucket;
-import io.github.bucket4j.ConsumptionProbe;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Per-client token-bucket rate limiting (Bucket4j) for login, registration, token refresh and
- * payment endpoints. Clients are identified by remote address; behind a reverse proxy, {@code
- * server.forward-headers-strategy} makes that the real client address.
+ * Per-client rate limiting for sensitive endpoints (login, registration, password reset, token
+ * refresh, order placement, and payments). Clients are identified by remote address; behind a
+ * reverse proxy, {@code server.forward-headers-strategy} resolves the real client IP.
  *
- * <p>Buckets live in memory in a bounded LRU map. For several instances, swap in a distributed
- * Bucket4j backend (Redis); see ADR 0006.
+ * <p>Uses {@link RedisRateLimitStore} when {@code app.rate-limit.redis-enabled=true} for
+ * multi-instance consistency, with automatic fail-open fallback to {@link InMemoryRateLimitStore}.
  */
 @Slf4j
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -35,11 +28,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
   private final RateLimitProperties properties;
   private final ProblemDetailFactory problems;
   private final ObjectMapper objectMapper;
+  private final RateLimitStore store;
   private final AntPathMatcher matcher = new AntPathMatcher();
-  private final Map<String, Bucket> buckets;
 
   /**
-   * Creates the filter.
+   * Creates the filter with a local in-memory {@link InMemoryRateLimitStore}.
    *
    * @param properties rules and limits
    * @param problems problem detail factory for 429 responses
@@ -47,10 +40,30 @@ public class RateLimitFilter extends OncePerRequestFilter {
    */
   public RateLimitFilter(
       RateLimitProperties properties, ProblemDetailFactory problems, ObjectMapper objectMapper) {
+    this(
+        properties,
+        problems,
+        objectMapper,
+        new InMemoryRateLimitStore(properties.maxTrackedClients()));
+  }
+
+  /**
+   * Creates the filter with a custom {@link RateLimitStore} (e.g., {@link RedisRateLimitStore}).
+   *
+   * @param properties rules and limits
+   * @param problems problem detail factory for 429 responses
+   * @param objectMapper JSON writer
+   * @param store rate-limit storage backend
+   */
+  public RateLimitFilter(
+      RateLimitProperties properties,
+      ProblemDetailFactory problems,
+      ObjectMapper objectMapper,
+      RateLimitStore store) {
     this.properties = properties;
     this.problems = problems;
     this.objectMapper = objectMapper;
-    this.buckets = Collections.synchronizedMap(new BoundedMap(properties.maxTrackedClients()));
+    this.store = store;
   }
 
   /**
@@ -73,14 +86,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
       return;
     }
     String key = rule.get().name() + ':' + request.getRemoteAddr();
-    Bucket bucket = buckets.computeIfAbsent(key, k -> newBucket(rule.get()));
-    ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
-    if (probe.isConsumed()) {
-      response.setHeader("X-RateLimit-Remaining", String.valueOf(probe.getRemainingTokens()));
+    RateLimitDecision decision = store.tryConsume(key, rule.get());
+    if (decision.allowed()) {
+      response.setHeader("X-RateLimit-Remaining", String.valueOf(decision.remaining()));
       chain.doFilter(request, response);
       return;
     }
-    reject(request, response, probe);
+    reject(request, response, decision.retryAfterSeconds());
   }
 
   /**
@@ -102,13 +114,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
    *
    * @param request current request
    * @param response current response
-   * @param probe result of the failed consumption
+   * @param retryAfter seconds until the next request may succeed
    * @throws IOException if writing fails
    */
-  private void reject(
-      HttpServletRequest request, HttpServletResponse response, ConsumptionProbe probe)
+  private void reject(HttpServletRequest request, HttpServletResponse response, long retryAfter)
       throws IOException {
-    long retryAfter = Math.max(1, TimeUnit.NANOSECONDS.toSeconds(probe.getNanosToWaitForRefill()));
     log.warn("Rate limit exceeded on {}", request.getRequestURI());
     response.setStatus(ErrorCode.RATE_LIMITED.getStatus().value());
     response.setHeader("Retry-After", String.valueOf(retryAfter));
@@ -119,51 +129,5 @@ public class RateLimitFilter extends OncePerRequestFilter {
             ErrorCode.RATE_LIMITED,
             "Too many requests; retry after " + retryAfter + " second(s)",
             request.getRequestURI()));
-  }
-
-  /**
-   * Creates a bucket that refills the full capacity once per period.
-   *
-   * @param rule the rule
-   * @return a new bucket
-   */
-  private static Bucket newBucket(RateLimitProperties.Rule rule) {
-    return Bucket.builder()
-        .addLimit(
-            Bandwidth.builder()
-                .capacity(rule.capacity())
-                .refillGreedy(rule.capacity(), rule.period())
-                .build())
-        .build();
-  }
-
-  /** Insertion-ordered map that evicts its oldest entry above a maximum size. */
-  private static final class BoundedMap extends LinkedHashMap<String, Bucket> {
-
-    private static final long serialVersionUID = 1L;
-
-    /** Maximum number of entries. */
-    private final int maxEntries;
-
-    /**
-     * Creates the map.
-     *
-     * @param maxEntries maximum number of entries
-     */
-    BoundedMap(int maxEntries) {
-      super(16, 0.75f, true);
-      this.maxEntries = maxEntries;
-    }
-
-    /**
-     * Evicts the least recently used entry when the map is full.
-     *
-     * @param eldest least recently used entry
-     * @return {@code true} to evict it
-     */
-    @Override
-    protected boolean removeEldestEntry(Map.Entry<String, Bucket> eldest) {
-      return size() > maxEntries;
-    }
   }
 }

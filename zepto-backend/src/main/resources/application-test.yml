@@ -17,6 +17,9 @@ app:
     enabled: false
   rate-limit:
     enabled: false
+    redis-enabled: false
+  cache:
+    redis-enabled: false
   auth:
     refresh-cookie-secure: false
   storage:

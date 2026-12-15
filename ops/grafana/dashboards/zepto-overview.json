@@ -1,0 +1,81 @@
+{
+  "uid": "zepto-overview",
+  "title": "Zepto Enterprise Platform — Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "tags": ["zepto", "spring-boot", "payments", "outbox"],
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP Request Rate (req/s)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count{application=\"zepto-backend\"}[1m])) by (status)",
+          "legendFormat": "HTTP {{status}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "HTTP p95 Latency (seconds)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{application=\"zepto-backend\"}[5m])) by (le))",
+          "legendFormat": "p95 latency"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Payments Succeeded",
+      "gridPos": { "x": 0, "y": 8, "w": 6, "h": 5 },
+      "targets": [{ "expr": "zepto_payments_succeeded_total" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Payments Failed",
+      "gridPos": { "x": 6, "y": 8, "w": 6, "h": 5 },
+      "targets": [{ "expr": "zepto_payments_failed_total" }]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Outbox Processed",
+      "gridPos": { "x": 12, "y": 8, "w": 6, "h": 5 },
+      "targets": [{ "expr": "zepto_outbox_processed_total" }]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Outbox Dead-Letter / Email Failures",
+      "gridPos": { "x": 18, "y": 8, "w": 6, "h": 5 },
+      "targets": [
+        { "expr": "zepto_outbox_dead_letter_total", "legendFormat": "Dead Letter" },
+        { "expr": "zepto_notifications_email_failures_total", "legendFormat": "Email Failures" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "HikariCP Active DB Connections",
+      "gridPos": { "x": 0, "y": 13, "w": 24, "h": 7 },
+      "targets": [
+        {
+          "expr": "hikaricp_connections_active{pool=\"zepto-hikari\"}",
+          "legendFormat": "Active"
+        },
+        {
+          "expr": "hikaricp_connections_idle{pool=\"zepto-hikari\"}",
+          "legendFormat": "Idle"
+        }
+      ]
+    }
+  ]
+}
