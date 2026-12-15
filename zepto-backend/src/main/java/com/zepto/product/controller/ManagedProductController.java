@@ -1,5 +1,6 @@
 package com.zepto.product.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.common.web.PageResponse;
 import com.zepto.product.dto.ProductRequest;
 import com.zepto.product.dto.ProductResponse;
@@ -9,7 +10,6 @@ import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -55,15 +55,21 @@ public class ManagedProductController {
    */
   @GetMapping
   @Operation(summary = "List products I can manage")
-  @ApiResponse(responseCode = "200", description = "Page of products")
-  @ApiResponse(responseCode = "403", description = "ACCESS_DENIED or VENDOR_NOT_APPROVED")
-  public PageResponse<ProductResponse> list(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Page of products")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403",
+      description = "ACCESS_DENIED or VENDOR_NOT_APPROVED")
+  public ResponseEntity<ApiResponse<PageResponse<ProductResponse>>> list(
       @CurrentUser AuthenticatedUser actor,
       @RequestParam(required = false) String q,
       @RequestParam(required = false) Long categoryId,
       @ParameterObject @PageableDefault(sort = "name") Pageable pageable) {
-    return productService.searchManaged(
-        actor, new ProductSearchCriteria(q, categoryId, null, null, null, null), pageable);
+    PageResponse<ProductResponse> products =
+        productService.searchManaged(
+            actor, new ProductSearchCriteria(q, categoryId, null, null, null, null), pageable);
+    return ResponseEntity.ok(ApiResponse.ok("Products fetched successfully", products));
   }
 
   /**
@@ -75,10 +81,17 @@ public class ManagedProductController {
    */
   @GetMapping("/{productId}")
   @Operation(summary = "Get a product I can manage")
-  @ApiResponse(responseCode = "200", description = "Product")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND (or another vendor's)")
-  public ProductResponse get(@CurrentUser AuthenticatedUser actor, @PathVariable Long productId) {
-    return productService.getManaged(actor, productId);
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Product")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND (or another vendor's)")
+  public ResponseEntity<ApiResponse<ProductResponse>> get(
+      @CurrentUser AuthenticatedUser actor, @PathVariable Long productId) {
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Product fetched successfully", productService.getManaged(actor, productId)));
   }
 
   /**
@@ -90,15 +103,23 @@ public class ManagedProductController {
    */
   @PostMapping
   @Operation(summary = "Create a product")
-  @ApiResponse(responseCode = "201", description = "Created")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND (category)")
-  @ApiResponse(responseCode = "409", description = "RESOURCE_ALREADY_EXISTS")
-  public ResponseEntity<ProductResponse> create(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201",
+      description = "Created")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND (category)")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409",
+      description = "RESOURCE_ALREADY_EXISTS")
+  public ResponseEntity<ApiResponse<ProductResponse>> create(
       @CurrentUser AuthenticatedUser actor, @Valid @RequestBody ProductRequest request) {
     ProductResponse created = productService.create(actor, request);
     return ResponseEntity.created(URI.create("/api/v1/manage/products/" + created.id()))
-        .body(created);
+        .body(ApiResponse.ok("Product created successfully", created));
   }
 
   /**
@@ -111,16 +132,22 @@ public class ManagedProductController {
    */
   @PutMapping("/{productId}")
   @Operation(summary = "Update a product")
-  @ApiResponse(responseCode = "200", description = "Updated")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND (or another vendor's)")
-  @ApiResponse(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Updated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND (or another vendor's)")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "409",
       description = "RESOURCE_ALREADY_EXISTS or CONCURRENT_MODIFICATION")
-  public ProductResponse update(
+  public ResponseEntity<ApiResponse<ProductResponse>> update(
       @CurrentUser AuthenticatedUser actor,
       @PathVariable Long productId,
       @Valid @RequestBody ProductRequest request) {
-    return productService.update(actor, productId, request);
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Product updated successfully", productService.update(actor, productId, request)));
   }
 
   /**
@@ -128,15 +155,19 @@ public class ManagedProductController {
    *
    * @param actor current user
    * @param productId product id
-   * @return 204
+   * @return 200
    */
   @DeleteMapping("/{productId}")
   @Operation(summary = "Delete a product (soft delete)")
-  @ApiResponse(responseCode = "204", description = "Deleted")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND (or another vendor's)")
-  public ResponseEntity<Void> delete(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Deleted")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND (or another vendor's)")
+  public ResponseEntity<ApiResponse<Void>> delete(
       @CurrentUser AuthenticatedUser actor, @PathVariable Long productId) {
     productService.delete(actor, productId);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok(ApiResponse.ok("Product deleted successfully"));
   }
 }

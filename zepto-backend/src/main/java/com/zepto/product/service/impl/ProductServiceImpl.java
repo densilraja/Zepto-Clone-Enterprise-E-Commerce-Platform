@@ -2,6 +2,7 @@ package com.zepto.product.service.impl;
 
 import com.zepto.category.entity.Category;
 import com.zepto.category.service.CategoryService;
+import com.zepto.common.cache.CacheNames;
 import com.zepto.common.exception.BusinessException;
 import com.zepto.common.exception.ErrorCode;
 import com.zepto.common.exception.ResourceAlreadyExistsException;
@@ -26,6 +27,8 @@ import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -57,6 +60,7 @@ public class ProductServiceImpl implements ProductService {
 
   /** {@inheritDoc} */
   @Override
+  @Cacheable(value = CacheNames.PRODUCT_BY_ID, key = "#productId")
   @Transactional(readOnly = true)
   public ProductResponse getVisible(Long productId) {
     Product product = load(productId);
@@ -88,6 +92,7 @@ public class ProductServiceImpl implements ProductService {
 
   /** {@inheritDoc} */
   @Override
+  @CacheEvict(value = CacheNames.PRODUCT_BY_ID, allEntries = true)
   @Transactional
   public ProductResponse create(AuthenticatedUser actor, ProductRequest request) {
     Vendor vendor = actor.isAdmin() ? null : vendorService.requireActiveVendor(actor.id());
@@ -118,6 +123,7 @@ public class ProductServiceImpl implements ProductService {
 
   /** {@inheritDoc} */
   @Override
+  @CacheEvict(value = CacheNames.PRODUCT_BY_ID, allEntries = true)
   @Transactional
   public ProductResponse update(AuthenticatedUser actor, Long productId, ProductRequest request) {
     Product product = requireManageable(actor, productId);
@@ -145,6 +151,7 @@ public class ProductServiceImpl implements ProductService {
 
   /** {@inheritDoc} */
   @Override
+  @CacheEvict(value = CacheNames.PRODUCT_BY_ID, allEntries = true)
   @Transactional
   public void delete(AuthenticatedUser actor, Long productId) {
     Product product = requireManageable(actor, productId);

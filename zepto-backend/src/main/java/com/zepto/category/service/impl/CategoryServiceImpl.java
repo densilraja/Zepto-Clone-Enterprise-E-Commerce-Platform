@@ -6,6 +6,7 @@ import com.zepto.category.entity.Category;
 import com.zepto.category.mapper.CategoryMapper;
 import com.zepto.category.repository.CategoryRepository;
 import com.zepto.category.service.CategoryService;
+import com.zepto.common.cache.CacheNames;
 import com.zepto.common.exception.BusinessException;
 import com.zepto.common.exception.ErrorCode;
 import com.zepto.common.exception.ResourceAlreadyExistsException;
@@ -16,6 +17,9 @@ import java.time.Clock;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +37,7 @@ public class CategoryServiceImpl implements CategoryService {
 
   /** {@inheritDoc} */
   @Override
+  @Cacheable(CacheNames.CATEGORIES_VISIBLE)
   @Transactional(readOnly = true)
   public List<CategoryResponse> listVisible() {
     return categoryRepository.findByActiveTrueAndDeletedAtIsNullOrderByNameAsc().stream()
@@ -42,6 +47,7 @@ public class CategoryServiceImpl implements CategoryService {
 
   /** {@inheritDoc} */
   @Override
+  @Cacheable(value = CacheNames.CATEGORY_BY_ID, key = "#id")
   @Transactional(readOnly = true)
   public CategoryResponse getVisible(Long id) {
     Category category = require(id);
@@ -61,6 +67,11 @@ public class CategoryServiceImpl implements CategoryService {
 
   /** {@inheritDoc} */
   @Override
+  @Caching(
+      evict = {
+        @CacheEvict(value = CacheNames.CATEGORIES_VISIBLE, allEntries = true),
+        @CacheEvict(value = CacheNames.CATEGORY_BY_ID, allEntries = true)
+      })
   @Transactional
   public CategoryResponse create(CategoryRequest request) {
     String name = request.name().trim();
@@ -81,6 +92,11 @@ public class CategoryServiceImpl implements CategoryService {
 
   /** {@inheritDoc} */
   @Override
+  @Caching(
+      evict = {
+        @CacheEvict(value = CacheNames.CATEGORIES_VISIBLE, allEntries = true),
+        @CacheEvict(value = CacheNames.CATEGORY_BY_ID, allEntries = true)
+      })
   @Transactional
   public CategoryResponse update(Long id, CategoryRequest request) {
     Category category = require(id);
@@ -101,6 +117,11 @@ public class CategoryServiceImpl implements CategoryService {
 
   /** {@inheritDoc} */
   @Override
+  @Caching(
+      evict = {
+        @CacheEvict(value = CacheNames.CATEGORIES_VISIBLE, allEntries = true),
+        @CacheEvict(value = CacheNames.CATEGORY_BY_ID, allEntries = true)
+      })
   @Transactional
   public void delete(Long id) {
     Category category = require(id);

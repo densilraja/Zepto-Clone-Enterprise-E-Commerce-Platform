@@ -3,6 +3,7 @@ package com.zepto.notification.service;
 import com.zepto.auth.event.PasswordResetOtpEvent;
 import com.zepto.order.event.OrderPlacedEvent;
 import com.zepto.order.event.OrderStatusChangedEvent;
+import com.zepto.payment.event.PaymentSucceededEvent;
 import com.zepto.vendor.event.VendorStatusChangedEvent;
 
 /** Turns business events into customer-facing messages. */
@@ -35,4 +36,11 @@ public interface NotificationService {
    * @param event the OTP event
    */
   void passwordResetOtp(PasswordResetOtpEvent event);
+
+  /**
+   * Sends a payment confirmation receipt email after a payment succeeds.
+   *
+   * @param event the payment succeeded event
+   */
+  void paymentSucceeded(PaymentSucceededEvent event);
 }

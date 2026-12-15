@@ -1,0 +1,15 @@
+Subject: Payment successful for Zepto order {{orderNumber}}
+
+Hi,
+
+We have received your payment of Rs. {{amount}} for Zepto order {{orderNumber}}.
+
+Payment Reference: {{paymentId}}
+Payment Method: {{paymentMethod}}
+Paid At: {{paidAt}}
+
+Your order is confirmed and our store team is preparing it for delivery.
+
+Questions? Write to {{supportAddress}}.
+
+Team Zepto

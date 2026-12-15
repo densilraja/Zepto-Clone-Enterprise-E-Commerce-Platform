@@ -1,12 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { Address, AddressRequest } from '@/api/types';
 import { applyServerErrors } from '@/lib/forms';
 import { PINCODE, phoneSchema } from '@/lib/validation';
-import { LocationMapPicker } from './map/LocationMapPicker';
 import { Button, ErrorAlert, SelectField, TextField } from './ui';
+
+const LocationMapPicker = lazy(() =>
+  import('./map/LocationMapPicker').then((m) => ({ default: m.LocationMapPicker })),
+);
 
 const schema = z.object({
   fullName: z.string().trim().min(1, 'Required').max(100),
@@ -62,25 +65,27 @@ export function AddressForm({ initial, onSubmit, onCancel }: AddressFormProps) {
   return (
     <form noValidate onSubmit={(e) => void handleSubmit(submit)(e)} aria-label="Address">
       {failure ? <ErrorAlert error={new Error(failure)} /> : null}
-      <LocationMapPicker
-        latitude={coords?.lat}
-        longitude={coords?.lng}
-        onSelect={(geo) => {
-          setCoords({ lat: geo.lat, lng: geo.lng });
-          if (geo.street) {
-            setValue('street', geo.street, { shouldValidate: true });
-          }
-          if (geo.city) {
-            setValue('city', geo.city, { shouldValidate: true });
-          }
-          if (geo.state) {
-            setValue('state', geo.state, { shouldValidate: true });
-          }
-          if (geo.pincode) {
-            setValue('pincode', geo.pincode, { shouldValidate: true });
-          }
-        }}
-      />
+      <Suspense fallback={<div className="skeleton-box skeleton-map" aria-hidden="true" />}>
+        <LocationMapPicker
+          latitude={coords?.lat}
+          longitude={coords?.lng}
+          onSelect={(geo) => {
+            setCoords({ lat: geo.lat, lng: geo.lng });
+            if (geo.street) {
+              setValue('street', geo.street, { shouldValidate: true });
+            }
+            if (geo.city) {
+              setValue('city', geo.city, { shouldValidate: true });
+            }
+            if (geo.state) {
+              setValue('state', geo.state, { shouldValidate: true });
+            }
+            if (geo.pincode) {
+              setValue('pincode', geo.pincode, { shouldValidate: true });
+            }
+          }}
+        />
+      </Suspense>
       <div className="grid-2">
         <TextField
           label="Full name"

@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Zepto Dashboards
+    orgId: 1
+    folder: Zepto
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/dashboards

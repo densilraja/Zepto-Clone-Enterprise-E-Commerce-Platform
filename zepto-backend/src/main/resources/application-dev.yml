@@ -12,6 +12,9 @@ app:
   security:
     hsts-enabled: false
     api-docs-public: true
+  encryption:
+    enabled: ${PAYLOAD_ENCRYPTION_ENABLED:true}
+    secret: ${PAYLOAD_ENCRYPTION_KEY:emVwdG8tZGV2LWFlcy0yNTYtZ2NtLWtleS0zMmJ5dGU=}
 
 logging:
   level:

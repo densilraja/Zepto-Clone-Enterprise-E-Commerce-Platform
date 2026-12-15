@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.zepto.support.ControllerTest;
@@ -67,7 +68,8 @@ class AdminVendorControllerTest {
                 .content("{}"))
         .andExpect(status().isBadRequest());
     mvc.perform(delete("/api/v1/admin/vendors/14").with(as(UserRole.ADMIN)))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     verify(service).delete(Principals.ID, 14L);
     mvc.perform(post("/api/v1/admin/vendors/14/approve").with(as(UserRole.VENDOR)))
         .andExpect(status().isForbidden());

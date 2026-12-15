@@ -1,5 +1,6 @@
 package com.zepto.user.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
 import com.zepto.security.Roles;
@@ -8,7 +9,6 @@ import com.zepto.user.dto.UpdateProfileRequest;
 import com.zepto.user.dto.UserResponse;
 import com.zepto.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,10 +38,15 @@ public class UserController {
    */
   @GetMapping
   @Operation(summary = "Get my profile")
-  @ApiResponse(responseCode = "200", description = "Profile")
-  @ApiResponse(responseCode = "401", description = "UNAUTHORIZED")
-  public UserResponse getProfile(@CurrentUser AuthenticatedUser user) {
-    return userService.getProfile(user.id());
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Profile")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401",
+      description = "UNAUTHORIZED")
+  public ResponseEntity<ApiResponse<UserResponse>> getProfile(@CurrentUser AuthenticatedUser user) {
+    return ResponseEntity.ok(
+        ApiResponse.ok("Profile fetched successfully", userService.getProfile(user.id())));
   }
 
   /**
@@ -53,12 +58,20 @@ public class UserController {
    */
   @PutMapping
   @Operation(summary = "Update my profile")
-  @ApiResponse(responseCode = "200", description = "Updated")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "409", description = "RESOURCE_ALREADY_EXISTS (phone)")
-  public UserResponse updateProfile(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Updated")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409",
+      description = "RESOURCE_ALREADY_EXISTS (phone)")
+  public ResponseEntity<ApiResponse<UserResponse>> updateProfile(
       @CurrentUser AuthenticatedUser user, @Valid @RequestBody UpdateProfileRequest request) {
-    return userService.updateProfile(user.id(), request);
+    return ResponseEntity.ok(
+        ApiResponse.ok(
+            "Profile updated successfully", userService.updateProfile(user.id(), request)));
   }
 
   /**
@@ -66,16 +79,22 @@ public class UserController {
    *
    * @param user current user
    * @param request current and new password
-   * @return 204
+   * @return 200
    */
   @PutMapping("/password")
   @Operation(summary = "Change my password")
-  @ApiResponse(responseCode = "204", description = "Changed")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED")
-  @ApiResponse(responseCode = "401", description = "INVALID_CREDENTIALS (current password)")
-  public ResponseEntity<Void> changePassword(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Changed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401",
+      description = "INVALID_CREDENTIALS (current password)")
+  public ResponseEntity<ApiResponse<Void>> changePassword(
       @CurrentUser AuthenticatedUser user, @Valid @RequestBody ChangePasswordRequest request) {
     userService.changePassword(user.id(), request);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok(ApiResponse.ok("Password changed successfully"));
   }
 }

@@ -271,3 +271,19 @@ export function PageHeader({
     </div>
   );
 }
+
+/** Shimmering placeholder cards shown while the storefront product grid loads. */
+export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
+  return (
+    <div className="product-grid" role="status" aria-label="Loading products">
+      {Array.from({ length: count }, (_, idx) => (
+        <div key={idx} className="product-card skeleton-card" aria-hidden="true">
+          <div className="skeleton-box skeleton-thumb" />
+          <div className="skeleton-box skeleton-line" />
+          <div className="skeleton-box skeleton-line short" />
+          <div className="skeleton-box skeleton-btn" />
+        </div>
+      ))}
+    </div>
+  );
+}

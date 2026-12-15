@@ -48,12 +48,62 @@ export function AddToCartButton({
     };
   }, [message]);
 
+  interface CartMutationInput {
+    action: () => Promise<Cart>;
+    nextQuantity: number;
+  }
+
   const mutation = useMutation({
-    mutationFn: (action: () => Promise<Cart>) => action(),
+    mutationFn: ({ action }: CartMutationInput) => action(),
+    onMutate: async ({ nextQuantity }) => {
+      await queryClient.cancelQueries({ queryKey: ['cart'] });
+      const previous = queryClient.getQueryData<Cart>(['cart']);
+      if (previous) {
+        const exists = previous.items.some((i) => i.productId === product.id);
+        let nextItems = previous.items;
+        if (nextQuantity <= 0) {
+          nextItems = previous.items.filter((i) => i.productId !== product.id);
+        } else if (exists) {
+          nextItems = previous.items.map((i) =>
+            i.productId === product.id
+              ? { ...i, quantity: nextQuantity, lineTotal: i.unitPrice * nextQuantity }
+              : i,
+          );
+        } else {
+          const firstImage = product.images[0]?.url;
+          nextItems = [
+            ...previous.items,
+            {
+              productId: product.id,
+              productName: product.name,
+              unitPrice: product.effectivePrice,
+              quantity: nextQuantity,
+              lineTotal: product.effectivePrice * nextQuantity,
+              available: product.inStock,
+              ...(firstImage ? { imageUrl: firstImage } : {}),
+              ...(product.unit ? { unit: product.unit } : {}),
+            },
+          ];
+        }
+        const totalItems = nextItems.reduce((sum, i) => sum + i.quantity, 0);
+        const subtotal = nextItems.reduce((sum, i) => sum + i.lineTotal, 0);
+        queryClient.setQueryData<Cart>(['cart'], {
+          ...previous,
+          items: nextItems,
+          totalItems,
+          subtotal,
+          total: Math.max(0, subtotal - previous.discount),
+        });
+      }
+      return { previous };
+    },
     onSuccess: (data) => {
       queryClient.setQueryData(['cart'], data);
     },
-    onError: (error) => {
+    onError: (error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['cart'], context.previous);
+      }
       setMessage({ text: errorMessage(error), error: true });
     },
   });
@@ -71,23 +121,30 @@ export function AddToCartButton({
       setMessage({ text: 'Only customer accounts can shop.', error: true });
       return;
     }
-    mutation.mutate(() => shopApi.addToCart(product.id, quantity), {
-      onSuccess: () => {
-        setMessage({ text: 'Added to cart', error: false });
+    mutation.mutate(
+      { action: () => shopApi.addToCart(product.id, quantity), nextQuantity: quantity },
+      {
+        onSuccess: () => {
+          setMessage({ text: 'Added to cart', error: false });
+        },
       },
-    });
+    );
   };
   const onIncrease = () => {
     setMessage(null);
-    mutation.mutate(() => shopApi.setQuantity(product.id, inCart + 1));
+    mutation.mutate({
+      action: () => shopApi.setQuantity(product.id, inCart + 1),
+      nextQuantity: inCart + 1,
+    });
   };
   const onDecrease = () => {
     setMessage(null);
-    mutation.mutate(() =>
-      inCart <= 1
-        ? shopApi.removeFromCart(product.id)
-        : shopApi.setQuantity(product.id, inCart - 1),
-    );
+    const nextQty = inCart - 1;
+    mutation.mutate({
+      action: () =>
+        inCart <= 1 ? shopApi.removeFromCart(product.id) : shopApi.setQuantity(product.id, nextQty),
+      nextQuantity: nextQty,
+    });
   };
 
   const maxQuantity = Math.min(MAX_PER_LINE, product.availableQuantity);

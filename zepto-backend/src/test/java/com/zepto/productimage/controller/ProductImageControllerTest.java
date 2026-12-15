@@ -41,7 +41,8 @@ class ProductImageControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errorCode").value("MISSING_PARAMETER"));
     mvc.perform(delete("/api/v1/manage/products/11/images/13").with(as(UserRole.ADMIN)))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     verify(service).delete(any(), eq(11L), eq(13L));
   }
 }

@@ -4,6 +4,7 @@ import com.zepto.auth.event.PasswordResetOtpEvent;
 import com.zepto.notification.service.NotificationService;
 import com.zepto.order.event.OrderPlacedEvent;
 import com.zepto.order.event.OrderStatusChangedEvent;
+import com.zepto.payment.event.PaymentSucceededEvent;
 import com.zepto.vendor.event.VendorStatusChangedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
@@ -62,5 +63,16 @@ public class NotificationListener {
   @TransactionalEventListener
   public void on(PasswordResetOtpEvent event) {
     notificationService.passwordResetOtp(event);
+  }
+
+  /**
+   * Handles a verified or captured payment.
+   *
+   * @param event the payment succeeded event
+   */
+  @Async
+  @TransactionalEventListener
+  public void on(PaymentSucceededEvent event) {
+    notificationService.paymentSucceeded(event);
   }
 }

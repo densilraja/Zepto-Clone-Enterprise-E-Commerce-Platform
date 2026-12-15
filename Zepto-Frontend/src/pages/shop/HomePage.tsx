@@ -6,7 +6,7 @@ import type { Product } from '@/api/types';
 import { Icon } from '@/components/Icon';
 import { ProductCard } from '@/components/product/ProductCard';
 import { QueryBoundary } from '@/components/QueryBoundary';
-import { EmptyState, Pagination } from '@/components/ui';
+import { EmptyState, Pagination, ProductGridSkeleton } from '@/components/ui';
 import { categoryEmoji, categoryTint, discountPercent } from '@/lib/catalog';
 
 const PROMO_TONES = ['green', 'blue', 'amber'] as const;
@@ -292,7 +292,11 @@ export default function HomePage() {
             ) : null}
           </div>
         </div>
-        <QueryBoundary query={products} loadingLabel="Loading products…">
+        <QueryBoundary
+          query={products}
+          loadingLabel="Loading products…"
+          fallback={<ProductGridSkeleton />}
+        >
           {(data) =>
             data.content.length === 0 ? (
               <EmptyState title="No products found" icon="🔍">

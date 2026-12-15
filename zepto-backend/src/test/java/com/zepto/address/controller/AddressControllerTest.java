@@ -45,25 +45,37 @@ class AddressControllerTest {
     given(service.makeDefault(Principals.ID, 3L)).willReturn(Fixtures.address());
 
     mvc.perform(get("/api/v1/addresses").with(as(UserRole.USER)))
-        .andExpect(jsonPath("$[0].id").value(3));
-    mvc.perform(get("/api/v1/addresses/3").with(as(UserRole.USER))).andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data[0].id").value(3));
+    mvc.perform(get("/api/v1/addresses/3").with(as(UserRole.USER)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.id").value(3));
     mvc.perform(
             post("/api/v1/addresses")
                 .with(as(UserRole.USER))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(JSON))
         .andExpect(status().isCreated())
-        .andExpect(header().string("Location", "/api/v1/addresses/3"));
+        .andExpect(header().string("Location", "/api/v1/addresses/3"))
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.id").value(3));
     mvc.perform(
             put("/api/v1/addresses/3")
                 .with(as(UserRole.USER))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(JSON))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.id").value(3));
     mvc.perform(put("/api/v1/addresses/3/default").with(as(UserRole.USER)))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.data.id").value(3));
     mvc.perform(delete("/api/v1/addresses/3").with(as(UserRole.USER)))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true));
     verify(service).delete(Principals.ID, 3L);
   }
 

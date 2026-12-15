@@ -105,6 +105,19 @@ describe('request', () => {
     await expect(request('GET', '/secure')).rejects.toBeInstanceOf(ApiError);
     expect(useAuthStore.getState().status).toBe('anonymous');
   });
+
+  it('unwraps standard ApiResponse envelopes for data and null payloads', async () => {
+    server.use(
+      mswHttp.get(`${API}/wrapped`, () =>
+        HttpResponse.json({ success: true, message: 'Loaded', data: { id: 42 } }),
+      ),
+      mswHttp.delete(`${API}/wrapped`, () =>
+        HttpResponse.json({ success: true, message: 'Deleted', data: null }),
+      ),
+    );
+    await expect(http.get('/wrapped')).resolves.toEqual({ id: 42 });
+    await expect(http.del('/wrapped')).resolves.toBeUndefined();
+  });
 });
 
 describe('refreshSession', () => {

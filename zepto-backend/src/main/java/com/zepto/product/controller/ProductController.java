@@ -1,12 +1,12 @@
 package com.zepto.product.controller;
 
+import com.zepto.common.web.ApiResponse;
 import com.zepto.common.web.PageResponse;
 import com.zepto.product.dto.ProductResponse;
 import com.zepto.product.dto.ProductSearchCriteria;
 import com.zepto.product.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.DecimalMin;
@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,9 +48,13 @@ public class ProductController {
    */
   @GetMapping
   @Operation(summary = "Search products")
-  @ApiResponse(responseCode = "200", description = "Page of products")
-  @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED or TYPE_MISMATCH")
-  public PageResponse<ProductResponse> search(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Page of products")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "VALIDATION_FAILED or TYPE_MISMATCH")
+  public ResponseEntity<ApiResponse<PageResponse<ProductResponse>>> search(
       @Parameter(description = "Name or brand fragment")
           @RequestParam(required = false)
           @Size(max = 100)
@@ -59,8 +64,10 @@ public class ProductController {
       @RequestParam(required = false) @DecimalMin("0") BigDecimal maxPrice,
       @RequestParam(required = false) Boolean inStock,
       @ParameterObject @PageableDefault(sort = "name") Pageable pageable) {
-    return productService.search(
-        new ProductSearchCriteria(q, categoryId, minPrice, maxPrice, inStock, null), pageable);
+    PageResponse<ProductResponse> products =
+        productService.search(
+            new ProductSearchCriteria(q, categoryId, minPrice, maxPrice, inStock, null), pageable);
+    return ResponseEntity.ok(ApiResponse.ok("Products fetched successfully", products));
   }
 
   /**
@@ -71,9 +78,14 @@ public class ProductController {
    */
   @GetMapping("/{productId}")
   @Operation(summary = "Get a product")
-  @ApiResponse(responseCode = "200", description = "Product")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public ProductResponse get(@PathVariable Long productId) {
-    return productService.getVisible(productId);
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Product")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<ProductResponse>> get(@PathVariable Long productId) {
+    return ResponseEntity.ok(
+        ApiResponse.ok("Product fetched successfully", productService.getVisible(productId)));
   }
 }

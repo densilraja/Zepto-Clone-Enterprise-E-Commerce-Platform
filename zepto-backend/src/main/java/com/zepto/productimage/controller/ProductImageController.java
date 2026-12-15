@@ -1,13 +1,13 @@
 package com.zepto.productimage.controller;
 
 import com.zepto.common.exception.InvalidFileException;
+import com.zepto.common.web.ApiResponse;
 import com.zepto.product.dto.ProductImageResponse;
 import com.zepto.productimage.service.ProductImageService;
 import com.zepto.security.AuthenticatedUser;
 import com.zepto.security.CurrentUser;
 import com.zepto.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.io.IOException;
 import java.net.URI;
@@ -43,11 +43,17 @@ public class ProductImageController {
    */
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @Operation(summary = "Upload a product image (JPEG, PNG or WebP)")
-  @ApiResponse(responseCode = "201", description = "Stored")
-  @ApiResponse(responseCode = "400", description = "INVALID_FILE")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  @ApiResponse(responseCode = "422", description = "BUSINESS_RULE_VIOLATION (too many images)")
-  public ResponseEntity<ProductImageResponse> upload(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Stored")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "INVALID_FILE")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "422",
+      description = "BUSINESS_RULE_VIOLATION (too many images)")
+  public ResponseEntity<ApiResponse<ProductImageResponse>> upload(
       @CurrentUser AuthenticatedUser actor,
       @PathVariable Long productId,
       @RequestPart("file") MultipartFile file) {
@@ -58,7 +64,8 @@ public class ProductImageController {
       throw new InvalidFileException("Could not read the uploaded file", ex);
     }
     ProductImageResponse image = imageService.upload(actor, productId, content);
-    return ResponseEntity.created(URI.create(image.url())).body(image);
+    return ResponseEntity.created(URI.create(image.url()))
+        .body(ApiResponse.ok("Product image uploaded successfully", image));
   }
 
   /**
@@ -67,17 +74,21 @@ public class ProductImageController {
    * @param actor current user
    * @param productId product id
    * @param imageId image id
-   * @return 204
+   * @return 200
    */
   @DeleteMapping("/{imageId}")
   @Operation(summary = "Delete a product image")
-  @ApiResponse(responseCode = "204", description = "Deleted")
-  @ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND")
-  public ResponseEntity<Void> delete(
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Deleted")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "RESOURCE_NOT_FOUND")
+  public ResponseEntity<ApiResponse<Void>> delete(
       @CurrentUser AuthenticatedUser actor,
       @PathVariable Long productId,
       @PathVariable Long imageId) {
     imageService.delete(actor, productId, imageId);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok(ApiResponse.ok("Product image deleted successfully"));
   }
 }
