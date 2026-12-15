@@ -144,8 +144,10 @@ public class SecurityConfig {
             HttpHeaders.AUTHORIZATION,
             HttpHeaders.CONTENT_TYPE,
             "Idempotency-Key",
-            "X-Request-Id"));
-    config.setExposedHeaders(List.of(HttpHeaders.LOCATION, "X-Request-Id", "Retry-After"));
+            "X-Request-Id",
+            "X-Payload-Encrypted"));
+    config.setExposedHeaders(
+        List.of(HttpHeaders.LOCATION, "X-Request-Id", "Retry-After", "X-Payload-Encrypted"));
     config.setAllowCredentials(true);
     config.setMaxAge(Duration.ofHours(1));
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

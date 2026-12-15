@@ -134,6 +134,9 @@ app:
   security:
     hsts-enabled: ${HSTS_ENABLED:true}
     api-docs-public: ${API_DOCS_PUBLIC:false}
+  encryption:
+    enabled: ${PAYLOAD_ENCRYPTION_ENABLED:true}
+    secret: ${PAYLOAD_ENCRYPTION_KEY:}
   rate-limit:
     enabled: true
     max-tracked-clients: 10000

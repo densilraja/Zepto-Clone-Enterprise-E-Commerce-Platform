@@ -24,3 +24,6 @@ app:
   notification:
     email-enabled: true
     sms-enabled: true
+  encryption:
+    enabled: false
+    secret: emVwdG8tZGV2LWFlcy0yNTYtZ2NtLWtleS0zMmJ5dGU=
