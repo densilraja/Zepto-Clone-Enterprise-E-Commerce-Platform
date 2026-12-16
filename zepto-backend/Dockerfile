@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Build stage: compile and package with the Maven wrapper. Tests run in CI, not in the image build.
-FROM eclipse-temurin:21.0.8_9-jdk-alpine AS build
+FROM eclipse-temurin:24.0.2_12-jdk-alpine AS build
 WORKDIR /workspace
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
@@ -12,7 +12,7 @@ RUN --mount=type=cache,target=/root/.m2 \
  && java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination target/extracted
 
 # Runtime stage: JRE only, non-root, layered so dependency layers are cached between releases.
-FROM eclipse-temurin:21.0.8_9-jre-alpine
+FROM eclipse-temurin:24.0.2_12-jre-alpine
 RUN addgroup -S zepto && adduser -S -G zepto -u 10001 zepto \
  && mkdir -p /app/uploads && chown zepto:zepto /app/uploads
 WORKDIR /app
