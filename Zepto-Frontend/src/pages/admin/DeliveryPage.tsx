@@ -6,14 +6,7 @@ import { z } from 'zod';
 import { adminApi } from '@/api/admin';
 import { Modal } from '@/components/Modal';
 import { QueryBoundary } from '@/components/QueryBoundary';
-import {
-  Button,
-  EmptyState,
-  ErrorAlert,
-  PageHeader,
-  Pagination,
-  TextField,
-} from '@/components/ui';
+import { Button, EmptyState, ErrorAlert, PageHeader, Pagination, TextField } from '@/components/ui';
 import { applyServerErrors } from '@/lib/forms';
 import { registerSchema, VEHICLE_NUMBER } from '@/lib/validation';
 

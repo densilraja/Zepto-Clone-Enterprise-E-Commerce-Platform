@@ -4,7 +4,7 @@ FROM eclipse-temurin:21.0.8_9-jdk-alpine AS build
 WORKDIR /workspace
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q dependency:go-offline -Pquick
+RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q dependency:resolve -Pquick
 COPY config/ config/
 COPY src/ src/
 RUN --mount=type=cache,target=/root/.m2 \
