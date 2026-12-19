@@ -10,9 +10,12 @@ app:
   auth:
     refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:false}
   security:
+    # Set to false to disable JWT/role checks & rate limiting for local Bruno testing
+    enabled: ${SECURITY_ENABLED:true}
     hsts-enabled: false
     api-docs-public: true
   encryption:
+    # Set to false to send/receive plain JSON in Bruno without AES-256-GCM encryption
     enabled: ${PAYLOAD_ENCRYPTION_ENABLED:true}
     secret: ${PAYLOAD_ENCRYPTION_KEY:emVwdG8tZGV2LWFlcy0yNTYtZ2NtLWtleS0zMmJ5dGU=}
 

@@ -18,6 +18,7 @@ management:
 
 app:
   security:
+    enabled: true
     hsts-enabled: true
     api-docs-public: ${API_DOCS_PUBLIC:false}
   auth:
