@@ -66,7 +66,7 @@
     <findsecbugs.version>1.14.0</findsecbugs.version>
     <pmd-plugin.version>3.28.0</pmd-plugin.version>
     <jacoco.version>0.8.16</jacoco.version>
-    <dependency-check.version>13.0.0</dependency-check.version>
+    <dependency-check.version>13.1.0</dependency-check.version>
 
     <!-- Quality gates; CI runs every one of them. Set to true locally only for quick iterations. -->
     <skipStaticAnalysis>false</skipStaticAnalysis>
