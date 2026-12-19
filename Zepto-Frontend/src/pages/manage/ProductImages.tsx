@@ -43,9 +43,9 @@ export function ProductImages({ product }: { product: Product }) {
     <div className="stack">
       {upload.isError ? <ErrorAlert error={upload.error} /> : null}
       {remove.isError ? <ErrorAlert error={remove.error} /> : null}
-      <ul className="thumbs">
+      <ul className="manage-thumbs">
         {product.images.map((img, i) => (
-          <li key={img.id}>
+          <li key={img.id} className="manage-thumb-card">
             <img
               src={img.url}
               alt={`${product.name} (${i + 1} of ${product.images.length})`}
@@ -54,6 +54,7 @@ export function ProductImages({ product }: { product: Product }) {
             />
             <Button
               variant="ghost"
+              className="btn-sm"
               onClick={() => {
                 remove.mutate(img.id);
               }}
@@ -64,8 +65,8 @@ export function ProductImages({ product }: { product: Product }) {
           </li>
         ))}
       </ul>
-      <label className="file">
-        <span>Add image</span>
+      <label className="file manage-upload">
+        <span className="manage-upload-label">Add image</span>
         <input
           ref={input}
           type="file"
