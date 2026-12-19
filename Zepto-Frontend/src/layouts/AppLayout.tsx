@@ -287,7 +287,7 @@ function ShopLayout({ user }: { user: User | null }) {
                       ))}
                   </ul>
                 </nav>
-                <span className="greeting">
+                <span className="greeting" title={`Hi, ${user.firstName}`}>
                   <Avatar user={user} />
                   <span className="greeting-text">Hi, {user.firstName}</span>
                 </span>
