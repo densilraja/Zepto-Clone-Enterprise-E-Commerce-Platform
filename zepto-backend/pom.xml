@@ -55,7 +55,7 @@
     <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
     <bucket4j.version>8.23.0</bucket4j.version>
     <ulid-creator.version>5.2.4</ulid-creator.version>
-    <awssdk.version>2.60.4</awssdk.version>
+    <awssdk.version>2.61.1</awssdk.version>
     <greenmail.version>2.1.17</greenmail.version>
 
     <spotless.version>3.12.0</spotless.version>
