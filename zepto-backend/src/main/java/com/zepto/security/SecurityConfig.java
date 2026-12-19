@@ -5,6 +5,7 @@ import com.zepto.common.web.ProblemDetailFactory;
 import java.time.Duration;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,6 +35,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * browser never adds on its own; the only cookie (the refresh token) is {@code SameSite=Strict} and
  * scoped to the auth path (ADR 0005).
  */
+@Slf4j
 @Configuration
 @EnableMethodSecurity
 @RequiredArgsConstructor
@@ -101,6 +103,13 @@ public class SecurityConfig {
                     .accessDeniedHandler(accessDeniedHandler))
         .authorizeHttpRequests(
             auth -> {
+              if (!headersProperties.isSecurityEnabled()) {
+                log.warn(
+                    "SECURITY IS DISABLED (app.security.enabled=false) — for local/Bruno testing"
+                        + " only! Never disable in production.");
+                auth.anyRequest().permitAll();
+                return;
+              }
               auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
               auth.requestMatchers(PUBLIC_PATHS).permitAll();
               auth.requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll();
@@ -114,11 +123,16 @@ public class SecurityConfig {
               auth.anyRequest().authenticated();
             })
         .addFilterBefore(
-            new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
-        .addFilterBefore(
-            new RateLimitFilter(
-                rateLimitProperties, problemDetailFactory, objectMapper, buildRateLimitStore()),
-            JwtAuthenticationFilter.class);
+            new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+    if (!headersProperties.isSecurityEnabled()) {
+      http.addFilterAfter(
+          new DevBypassAuthenticationFilter(headersProperties), JwtAuthenticationFilter.class);
+    } else {
+      http.addFilterBefore(
+          new RateLimitFilter(
+              rateLimitProperties, problemDetailFactory, objectMapper, buildRateLimitStore()),
+          JwtAuthenticationFilter.class);
+    }
     return http.build();
   }
 
