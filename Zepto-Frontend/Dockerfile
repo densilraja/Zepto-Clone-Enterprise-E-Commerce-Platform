@@ -8,7 +8,7 @@ RUN npm run build
 
 # Static files served by unprivileged nginx, which also proxies /api and /uploads to the backend
 # so the refresh cookie stays same-origin.
-FROM nginxinc/nginx-unprivileged:1.29.3-alpine
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 ENV BACKEND_URL=http://backend:8080
